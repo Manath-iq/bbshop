@@ -3,6 +3,7 @@ import {
   Suspense,
   Component,
   useEffect,
+  useLayoutEffect,
   useState,
   useRef,
   type ReactNode,
@@ -85,11 +86,12 @@ function App() {
     notice = useNotice(),
     [online, setOnline] = useState(navigator.onLine);
   const initialNav = useRef(nav);
+  const screen = useRef<HTMLDivElement>(null);
   const last = path.startsWith("/menu/"),
     root = path === "/",
     immersive = last || path === "/mix";
-  useEffect(() => {
-    window.scrollTo(0, 0);
+  useLayoutEffect(() => {
+    screen.current?.scrollTo(0, 0);
     if (search.includes("pickup=planned"))
       sessionStorage.setItem("bb-planned", "1");
   }, [path, search]);
@@ -112,6 +114,7 @@ function App() {
     if (!wa || !user.data) return;
     wa.ready();
     wa.expand();
+    if (wa.isVersionAtLeast?.("7.7")) wa.disableVerticalSwipes?.();
     if (wa.isVersionAtLeast?.("8.0")) wa.requestFullscreen?.();
     const update = () => {
       if (wa.viewportHeight && wa.viewportHeight > 0)
@@ -183,7 +186,7 @@ function App() {
         (immersive ? "immersive" : "")
       }
     >
-      <div className={"screen " + (showCartDock ? "hascart" : "")}>
+      <div ref={screen} className={"screen " + (showCartDock ? "hascart" : "")}>
         {!root && !immersive && (
           <header className="minihead">
             <button
@@ -247,7 +250,7 @@ function App() {
           </Suspense>
         </Boundary>
       </div>
-      {!last && (
+      {!immersive && (
         <div className="dock">
           {showCartDock && (
             <Link className="cartdock" to="/cart">

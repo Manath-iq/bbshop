@@ -138,14 +138,29 @@ input[type="checkbox"] {
   gap: 12px;
   min-height: 40px;
 }
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 .app {
   max-width: 560px;
-  min-height: 100dvh;
-  margin: auto;
+  position: fixed;
+  inset: 0 0 auto;
+  height: min(var(--app-height, 100dvh), 100dvh);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--bg);
-  position: relative;
 }
 .screen {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: none;
   padding: calc(18px + var(--safe-top)) 16px calc(105px + var(--safe-bottom));
 }
 .screen.hascart {
@@ -400,7 +415,7 @@ input[type="checkbox"] {
   background: #ffffff13;
 }
 .dock {
-  position: fixed;
+  position: absolute;
   z-index: 10;
   bottom: calc(12px + var(--safe-bottom));
   left: 50%;
@@ -1089,9 +1104,6 @@ progress {
   }
 }
 @media (max-height: 700px) {
-  .mixstage .tumbler {
-    width: 105px;
-  }
   .mixstage .mixtitle h1 {
     font-size: 36px;
   }
@@ -1202,7 +1214,7 @@ progress {
 .sheetbody {
   min-height: 0;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   padding: 2px 2px 6px;
   scroll-padding-block: 12px;
 }
@@ -1211,33 +1223,15 @@ progress {
 }
 
 /* Product and mixer use the WebView's available height. The dock has its own row. */
-.app.immersive {
-  position: fixed;
-  inset: 0 0 auto;
-  height: var(--app-height, 100dvh);
-  min-height: 0;
+.immersive .screen {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #51372d;
-}
-.immersive .screen {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
 }
 .immersive .route-page {
   flex: 1;
   min-height: 0;
   container-type: size;
-}
-.immersive .dock {
-  position: static;
-  flex: none;
-  transform: none;
-  margin: 0 auto;
-  padding-bottom: calc(8px + var(--safe-bottom));
 }
 .immersive .mixstage,
 .immersive .productstage {
@@ -1249,11 +1243,11 @@ progress {
   justify-content: stretch;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
 }
 .immersive .mixstage {
   grid-template-rows: auto auto minmax(0, 1fr) auto;
-  padding-bottom: 8px;
+  padding-bottom: calc(12px + var(--safe-bottom));
 }
 .mixstage .glassarea {
   min-height: 0;
@@ -1263,7 +1257,7 @@ progress {
   container-type: size;
 }
 .glassarea .tumbler {
-  width: min(185px, 85cqw, 63cqh);
+  width: min(310px, 86cqw, 62cqh);
 }
 .mixtitle p {
   overflow: hidden;
@@ -1326,4 +1320,161 @@ progress {
 }
 .sheet {
   max-height: calc(var(--app-height, 100dvh) - var(--safe-top) - 12px);
+}
+
+.mixstage {
+  background:
+    radial-gradient(ellipse 75% 14% at 45% 68%, #f5ca918c, transparent 95%),
+    linear-gradient(
+      165deg,
+      #664735 0%,
+      #a66c49 29%,
+      #db9258 50%,
+      #dfa673 66%,
+      #915132 82%,
+      #472d24 100%
+    );
+}
+.mixhead {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+}
+.mixhead h1 {
+  font-size: clamp(23px, 6vw, 32px);
+  font-weight: 550;
+  letter-spacing: -0.045em;
+}
+.mixhead .icon {
+  background: #30221942;
+  border: 1px solid #fff2;
+}
+.glassarea::before {
+  content: "";
+  position: absolute;
+  bottom: 7%;
+  width: 48%;
+  height: 4%;
+  border-radius: 50%;
+  background: #7c452c55;
+  filter: blur(8px);
+}
+.mixdetails {
+  position: absolute;
+  bottom: 1%;
+  right: 0;
+  border-radius: 20px;
+  padding: 8px 11px;
+  background: #44302270;
+  font-size: 12px;
+}
+.mixcontrols .ingredientrail {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  overflow: visible;
+  margin: 0 0 10px;
+  padding: 0;
+}
+.mixcontrols .ingredientrail button {
+  min-width: 0;
+  gap: 4px;
+  padding: 10px 5px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  background: #472b2070;
+  border: 1px solid #fff1;
+}
+.mixcontrols .ingredientrail b {
+  margin: 0;
+}
+.mixcontrols .ingredientrail small {
+  max-width: 100%;
+  width: 100%;
+  font-size: 10px;
+}
+.mixcontrols .ingredientrail span,
+.mixcontrols .ingredientrail img {
+  width: clamp(28px, 8vw, 40px);
+  height: clamp(28px, 8vw, 40px);
+}
+.mixcontrols .buy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0;
+  background: none;
+  gap: 12px;
+}
+.mixcontrols .buy .error {
+  grid-column: 1/-1;
+}
+.mixsizes,
+.mixcontrols .buy .cta {
+  display: flex;
+  align-items: center;
+  min-height: 54px;
+  border-radius: 28px;
+  background: #432c24b3;
+  padding: 4px;
+  color: #fff4e8;
+}
+.mixsizes button {
+  flex: 1;
+  position: relative;
+  display: grid;
+  place-content: center;
+  min-height: 46px;
+  line-height: 1;
+  isolation: isolate;
+}
+.mixsizes button i {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  background: #fff2;
+  z-index: -1;
+}
+.mixsizes small {
+  font-size: 10px;
+  color: inherit;
+  margin-top: 2px;
+}
+.mixcontrols .buy .cta {
+  justify-content: space-between;
+  padding-inline: 20px 8px;
+  font-size: 22px;
+}
+.mixcontrols .buy .cta:disabled {
+  opacity: 0.78;
+}
+.mixcontrols .buy .cta svg {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  padding: 8px;
+  background: #fff2;
+}
+.sheetbody,
+.chips,
+.recipe-strip {
+  overscroll-behavior: none;
+}
+.app button,
+.app a,
+.sheet button {
+  -webkit-tap-highlight-color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ingredientrail button,
+  .mixhead .icon,
+  .buy .cta {
+    transition: scale 0.15s ease-out;
+  }
+  .ingredientrail button:active,
+  .mixhead .icon:active,
+  .buy .cta:not(:disabled):active {
+    scale: 0.96;
+  }
 }

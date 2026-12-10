@@ -4,7 +4,8 @@ import { motion } from "motion/react";
 import {
   Plus,
   Check,
-  SlidersHorizontal,
+  Ellipsis,
+  X,
   RotateCcw,
   ArrowUpRight,
 } from "lucide-react";
@@ -24,7 +25,7 @@ import {
   refresh,
   useNotice,
 } from "./data";
-import { Action, Sheet, Macros, Chips, Ticker } from "./ui";
+import { Action, Sheet, Macros, Ticker } from "./ui";
 type Recipe = { id: string; name: string; mix: Mix };
 const colors: Record<string, string> = {
   milk: "#efdbb7",
@@ -84,21 +85,28 @@ export function Mixer() {
   };
   return (
     <div className="mixstage">
-      <div className="mixtitle">
-        <h1>
-          Mix <i>Lab.</i>
-        </h1>
-        <p>
-          {mix.ids.length
-            ? picked.map((i) => i.name).join(" · ")
-            : "Собери свой коктейль"}
-        </p>
-      </div>
+      <header className="mixhead">
+        <button
+          className="icon"
+          aria-label="Рецепты"
+          onClick={() => open("Рецепты")}
+        >
+          <Ellipsis />
+        </button>
+        <h1>Mix Lab</h1>
+        <button
+          className="icon"
+          aria-label="Закрыть конструктор"
+          onClick={() => (history.state?.idx > 0 ? nav(-1) : nav("/"))}
+        >
+          <X />
+        </button>
+      </header>
       <Macros food={preview ?? { kcal: 0, protein: 0, fat: 0, carbs: 0 }} />
       <div className="glassarea">
         <motion.div
           className="tumbler"
-          animate={{ scale: mix.size === 350 ? 0.91 : 1 }}
+          animate={{ scale: mix.size === 350 ? 0.96 : 1 }}
         >
           <div className="liquidmask">
             <motion.div
@@ -111,27 +119,13 @@ export function Mixer() {
           </div>
           <img src="/images/glass.webp" alt="Стакан для вашей смеси" />
         </motion.div>
-      </div>
-      <div className="mixcontrols">
-        <div className="row">
-          <button className="glassbtn" onClick={() => open("Рецепты")}>
-            <SlidersHorizontal size={15} /> Рецепты
-          </button>
-          <button className="glassbtn" onClick={() => open("Состав")}>
+        {picked.length > 0 && (
+          <button className="mixdetails" onClick={() => open("Состав")}>
             Состав <ArrowUpRight size={14} />
           </button>
-          <button
-            className="icon"
-            aria-label="Сбросить рецепт"
-            onClick={() => {
-              set({ size: 350, ids: [] });
-              setRid("");
-              setName("");
-            }}
-          >
-            <RotateCcw size={15} />
-          </button>
-        </div>
+        )}
+      </div>
+      <div className="mixcontrols">
         <div className="ingredientrail">
           {groups.map((g) => {
             const x = picked.filter((i) => i.group === g);
@@ -153,11 +147,25 @@ export function Mixer() {
           })}
         </div>
         <div className="buy">
-          <Chips
-            values={["350 мл", "450 мл"]}
-            value={mix.size + " мл"}
-            onChange={(s) => set({ ...mix, size: parseInt(s) as Mix["size"] })}
-          />
+          <div className="mixsizes" role="group" aria-label="Объём">
+            {([350, 450] as const).map((size) => (
+              <button
+                key={size}
+                aria-label={size + " мл"}
+                aria-pressed={mix.size === size}
+                onClick={() => set({ ...mix, size })}
+              >
+                {mix.size === size && (
+                  <motion.i
+                    layoutId="mix-volume"
+                    transition={{ type: "spring", duration: 0.3, bounce: 0 }}
+                  />
+                )}
+                <strong>{size}</strong>
+                <small>мл</small>
+              </button>
+            ))}
+          </div>
           <Action
             disabled={!preview}
             run={async () => {
@@ -176,8 +184,10 @@ export function Mixer() {
               nav("/cart");
             }}
           >
-            <Plus size={18} />
-            <Ticker value={(preview?.price ?? 0) / 100} /> ₽
+            <span>
+              <Ticker value={(preview?.price ?? 0) / 100} /> ₽
+            </span>{" "}
+            <Plus size={20} />
           </Action>
         </div>
       </div>
@@ -266,6 +276,19 @@ export function Mixer() {
           </>
         ) : (
           <>
+            {picked.length > 0 && (
+              <button
+                className="soft"
+                onClick={() => {
+                  set({ size: 350, ids: [] });
+                  setName("");
+                  setRid("");
+                  open("");
+                }}
+              >
+                <RotateCcw size={15} /> Сбросить рецепт
+              </button>
+            )}
             <div className="choices">
               {presets.map((p, i) => (
                 <button

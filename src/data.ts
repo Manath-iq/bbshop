@@ -21,6 +21,7 @@ type Tg = {
   safeAreaInset?: { top: number; bottom: number };
   contentSafeAreaInset?: { top: number; bottom: number };
   viewportHeight?: number;
+  disableVerticalSwipes?(): void;
   offEvent?(s: string, f: () => void): void;
   onEvent?(s: string, f: () => void): void;
   BackButton: {
