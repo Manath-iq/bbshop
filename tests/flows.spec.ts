@@ -1,0 +1,16 @@
+import {test,expect} from '@playwright/test'
+import {mkdirSync} from 'node:fs'
+const shots='test-results/mobile'
+test('customer, barista, notification, diary and repeat',async({page,context})=>{
+ await page.goto('/');await expect(page.getByText('Выбор бара')).toBeVisible()
+ await page.goto('/menu/choco-banana');await page.getByRole('button',{name:'Увеличить'}).click();await page.getByRole('button',{name:/738/}).click();await page.getByRole('button',{name:'В корзину',exact:true}).click()
+ await page.getByRole('button',{name:'К оформлению'}).click();await page.getByRole('button',{name:'Ко времени',exact:true}).click();await page.getByRole('button',{name:'Подтвердить заказ'}).click()
+ await expect(page).toHaveURL(/orders\/.+/);await page.reload();await expect(page.getByText('Chocolate Banana × 2')).toBeVisible()
+ const staff=await context.newPage();await staff.goto('/staff');await staff.getByRole('button',{name:'Войти как демо-сотрудник'}).click()
+ for(const [tab,act] of [['Новые','Принять'],['Запланированные','Начать готовить'],['Готовим','Готово'],['Готовы','Выдать']]){
+ await staff.getByRole('button',{name:tab,exact:true}).click();await staff.locator('.ordercard').first().click();await staff.getByRole('button',{name:act,exact:true}).click();await staff.getByRole('button',{name:'Подтвердить',exact:true}).click();await expect(staff.getByRole('dialog')).toHaveCount(0)}
+ await page.reload();await page.getByRole('button',{name:'Добавить в дневник'}).click();await page.goto('/nutrition');await expect(page.getByText('Chocolate Banana',{exact:true}).first()).toBeVisible();await page.getByRole('button',{name:'+250 мл',exact:true}).click();await expect(page.getByText('Вода · 250 мл')).toBeVisible()
+ await page.goto('/orders');await expect(page.getByText('Симуляция Telegram')).toBeVisible()
+})
+test('mix, recipe, edit cart',async({page})=>{await page.goto('/mix');await page.getByRole('button',{name:'Рецепты',exact:true}).first().click();await page.getByRole('button',{name:'Choco Power'}).click();await page.getByRole('button',{name:'Состав',exact:true}).click();await page.getByRole('button',{name:'Сохранить рецепт',exact:true}).click();await page.getByLabel('Название').fill('После зала');await page.getByRole('button',{name:'Сохранить',exact:true}).click();await expect(page.getByRole('dialog')).toHaveCount(0);await page.locator('.buy .cta').click();await expect(page).toHaveURL(/cart/);await page.getByText('Изменить рецепт').click();await page.getByRole('button',{name:'450 мл'}).click();await page.locator('.buy .cta').click();await expect(page.locator('.cartrow')).toHaveCount(1)})
+for(const width of [320,360,390,430])test('mobile layout '+width,async({page})=>{mkdirSync(shots,{recursive:true});await page.setViewportSize({width,height:width===320?640:844});for(const path of ['/','/menu','/menu/choco-banana','/mix','/workout','/profile','/nutrition','/cart','/orders','/staff']){await page.goto(path);await expect(page.locator('h1')).toBeVisible();await expect(page.getByText('Не удалось загрузить')).toHaveCount(0);await page.waitForTimeout(220);expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);await page.screenshot({path:shots+'/'+width+'-'+(path.slice(1).replaceAll('/','-')||'home')+'.png'})}})
