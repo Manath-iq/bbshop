@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { widgetPreview } from "../shared/order-widget";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -55,6 +56,7 @@ type Quote = {
 export type Details = Order & {
   events: { status: string; reason: string; at: number }[];
   notifications: { id: number; state: string }[];
+  widget: { state: string } | null;
 };
 export function Basket({
   checkout = false,
@@ -476,6 +478,16 @@ export function Tracking() {
         {o.requested && <small>Самовывоз к {time(o.requested)}</small>}
       </div>
       <Section title="Ход заказа" />
+      <details className="widget-preview">
+        <summary>Карточка в Telegram · предпросмотр</summary>
+        <p className="muted">Симуляция Telegram. Показывает текущий статус этого заказа.</p>
+        <iframe
+          title="Предпросмотр сообщения BB SHOP"
+          sandbox="allow-scripts"
+          srcDoc={widgetPreview(o)}
+          style={{ width: "100%", height: 510, border: 0, borderRadius: 20 }}
+        />
+      </details>
       <div className="timeline">
         {o.events.map((e, i) => (
           <div key={i}>

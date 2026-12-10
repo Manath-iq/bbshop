@@ -162,6 +162,19 @@ function StaffOrder({ id, close }: { id: string; close: () => void }) {
           </div>
         ))}
       </div>
+      {o.widget && (
+        <div>
+          <small>
+            Карточка Telegram · {{ demo: "симуляция", queued: "в очереди", sent: "обновлена", failed: "не доставлена" }[o.widget.state]}
+          </small>
+          {o.widget.state === "failed" && (
+            <Action className="soft" run={async () => {
+              await api("/staff/orders/" + o.id + "/widget/retry", "POST", {});
+              await refresh();
+            }}>Повторить отправку карточки</Action>
+          )}
+        </div>
+      )}
       {o.notifications.map((n) => (
         <div key={n.id}>
           <small>

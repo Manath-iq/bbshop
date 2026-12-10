@@ -1,6 +1,7 @@
 import { Hono } from "hono";
-import { type App, body, sql, session, demo, fail, type Env } from "./base";
+import { type App, body, sql, session, demo, fail, order, type Env } from "./base";
 import { statuses, numberLabel, rub, type Snapshot } from "../shared/domain";
+import { orderWidgetHtml, widgetCaption, widgetData } from "../shared/order-widget";
 import { z } from "zod";
 export const telegram = new Hono<App>();
 const app = telegram;
@@ -70,17 +71,20 @@ app.post("/api/auth/telegram", async (c) => {
     name: u.first_name,
   });
 });
-async function bot(env: Env, payload: object) {
+async function bot(env: Env, payload: object, method = "sendMessage") {
   const r = await fetch(
-    "https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage",
+    "https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/" + method,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
     },
   );
   return (await r.json()) as {
     ok: boolean;
+    result?: { message_id: number };
+    description?: string;
     error_code?: number;
     parameters?: { retry_after?: number };
   };
@@ -143,7 +147,71 @@ app.post("/api/telegram/webhook", async (c) => {
   }
   return c.json({ ok: true });
 });
+export async function deliverWidgets(env: Env) {
+  if (env.APP_MODE === "demo" || !env.TELEGRAM_BOT_TOKEN) return;
+  const rows = (await env.DB.prepare(
+    "SELECT w.oid FROM order_widgets w JOIN orders o ON o.id=w.oid WHERE w.state='queued' AND w.next<=? AND w.lease_until<? AND o.scope='live' AND o.notify=1 ORDER BY w.next LIMIT 3",
+  ).bind(Date.now(), Date.now()).all<{ oid: string }>()).results;
+  await Promise.all(rows.map(async ({ oid }) => {
+    const lease = crypto.randomUUID();
+    const locked = await env.DB.prepare(
+      "UPDATE order_widgets SET lease=?,lease_until=? WHERE oid=? AND state='queued' AND lease_until<?",
+    ).bind(lease, Date.now() + 120000, oid, Date.now()).run();
+    if (!locked.meta.changes) return;
+    const row = await env.DB.prepare(
+      "SELECT o.*,w.message_id,w.attempts FROM orders o JOIN order_widgets w ON w.oid=o.id WHERE o.id=?",
+    ).bind(oid).first();
+    if (!row) return;
+    const current = order(row);
+    let messageId = row.message_id as number | null;
+    const caption = widgetCaption(current);
+    let result;
+    try {
+      if (messageId) {
+        result = await bot(env, {
+          chat_id: row.uid, message_id: messageId, chat_data: widgetData(current),
+        }, "editMessageWidgetData");
+        if (result.description?.includes("message is not modified")) result.ok = true;
+        if (result.ok) {
+          result = await bot(env, { chat_id: row.uid, message_id: messageId, caption }, "editMessageCaption");
+          if (result.description?.includes("message is not modified")) result.ok = true;
+        }
+      } else {
+        result = await bot(env, {
+          chat_id: row.uid,
+          html: orderWidgetHtml,
+          chat_data: widgetData(current),
+          caption,
+          reply_markup: { inline_keyboard: [[{
+            text: "Открыть заказ",
+            url: "https://t.me/" + env.BOT_USERNAME + "?startapp=order_" + oid,
+          }]] },
+        }, "sendWidget");
+        messageId = result.result?.message_id ?? null;
+        if (result.ok && !messageId) result = { ok: false, error_code: 503 };
+      }
+    } catch {
+      result = { ok: false, error_code: 503 };
+    }
+    const attempts = Number(row.attempts) + 1;
+    const state = result.ok ? "sent" : attempts >= 6 || [400, 403].includes(result.error_code ?? 0) ? "failed" : "queued";
+    // A newer order version can arrive during the API call. Keep it queued;
+    // never acknowledge that newer state using this older response.
+    await env.DB.prepare(`UPDATE order_widgets SET message_id=COALESCE(?,message_id),
+      delivered_version=CASE WHEN ? THEN ? ELSE delivered_version END,
+      state=CASE WHEN (SELECT version FROM orders WHERE id=order_widgets.oid)>? THEN 'queued' ELSE ? END,
+      attempts=CASE WHEN (SELECT version FROM orders WHERE id=order_widgets.oid)>? THEN 0 ELSE ? END,
+      next=?,lease=NULL,lease_until=0 WHERE oid=? AND lease=?`)
+      .bind(messageId, +result.ok, current.version, current.version, state,
+        current.version, attempts, result.ok ? 0 : Date.now() + 1000 * (result.parameters?.retry_after ?? 2 ** (attempts + 2)), oid, lease).run();
+  }));
+}
+
 export async function deliver(env: Env) {
+  await Promise.all([deliverWidgets(env), deliverNotifications(env)]);
+}
+
+async function deliverNotifications(env: Env) {
   if (env.APP_MODE === "demo" || !env.TELEGRAM_BOT_TOKEN) return;
   const now = Date.now(),
     db = env.DB;
@@ -228,5 +296,15 @@ app.post("/api/staff/notifications/:id/retry", async (c) => {
   ).run();
   if (!r.meta.changes) fail(409, "Повтор недоступен");
   c.executionCtx.waitUntil(deliver(c.env));
+  return c.json({ ok: true });
+});
+
+app.post("/api/staff/orders/:id/widget/retry", async (c) => {
+  const result = await sql(c,
+    "UPDATE order_widgets SET state='queued',attempts=0,next=0 WHERE oid=? AND state='failed' AND lease_until<? AND oid IN (SELECT id FROM orders WHERE scope=? AND notify=1)",
+    c.req.param("id"), Date.now(), c.get("user").scope,
+  ).run();
+  if (!result.meta.changes) fail(409, "Повтор недоступен");
+  c.executionCtx.waitUntil(deliverWidgets(c.env));
   return c.json({ ok: true });
 });

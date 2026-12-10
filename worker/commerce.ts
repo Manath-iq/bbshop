@@ -190,6 +190,7 @@ app.post("/api/orders", async (c) => {
     if (raced && raced.hash === hash) return c.json(order(raced));
     throw e;
   }
+  c.executionCtx.waitUntil(deliver(c.env));
   return c.json(order((await prior())!));
 });
 async function list(c: C, staff: boolean) {
@@ -241,6 +242,7 @@ async function detail(c: C, staff: boolean) {
     notifications: (
       await sql(c, "SELECT id,state FROM notifications WHERE oid=?", o.id).all()
     ).results,
+    widget: await sql(c, "SELECT state FROM order_widgets WHERE oid=?", o.id).first(),
   });
 }
 app.get("/api/orders/:id", (c) => detail(c, false));
@@ -309,6 +311,7 @@ app.patch("/api/staff/orders/:id/eta", async (c) => {
     v.expectedVersion,
   ).run();
   if (!result.meta.changes) fail(409, "Обновите заказ");
+  c.executionCtx.waitUntil(deliver(c.env));
   return c.json({ ok: true });
 });
 app.get("/api/staff/catalog", async (c) =>
