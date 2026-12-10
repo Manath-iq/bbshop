@@ -4,7 +4,7 @@ import { motion, animate, useReducedMotion } from "motion/react";
 import { Drawer } from "vaul";
 import { ArrowUpRight, Plus, Clock3, X, Check } from "lucide-react";
 import { rub, type Food, type Macro } from "../shared/domain";
-import { useCart, useNotice } from "./data";
+import { ingredientText, useCart, useNotice } from "./data";
 export const picture = (id: string) =>
   "/images/" + (id === "mix" ? "lab" : id) + ".webp";
 export function Sheet({
@@ -197,7 +197,7 @@ export function Card({ f, reason }: { f: Food; reason?: string }) {
             {f.size} {f.unit} · {f.kcal} ккал
           </small>
           <h3>{f.name}</h3>
-          <p>{reason || f.composition}</p>
+          <p>{ingredientText(reason || f.composition)}</p>
           <small>{f.protein} г белка</small>
         </div>
       </Link>

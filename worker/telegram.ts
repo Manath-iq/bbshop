@@ -118,10 +118,17 @@ app.post("/api/telegram/webhook", async (c) => {
   ) {
     const result = await bot(c.env, {
       chat_id: u.message.chat.id,
-      text: demo(c) ? "Добро пожаловать в демо BB SHOP! Откройте меню, соберите коктейль и попробуйте оформить демо-заказ." : "BB SHOP · Выберите блюда, оформите самовывоз и покажите номер заказа у стойки рядом с DDX.",
+      text: demo(c)
+        ? "Добро пожаловать в BB SHOP! Откройте меню или соберите свой коктейль в Mix Lab."
+        : "BB SHOP · Выберите блюда, оформите самовывоз и покажите номер заказа у стойки рядом с DDX.",
       reply_markup: {
         inline_keyboard: [
-          [{ text: "Открыть BB SHOP", web_app: { url: c.env.APP_URL || new URL(c.req.url).origin } }],
+          [
+            {
+              text: "Открыть BB SHOP",
+              web_app: { url: c.env.APP_URL || new URL(c.req.url).origin },
+            },
+          ],
         ],
       },
     });

@@ -1209,3 +1209,121 @@ progress {
 .sheet[data-vaul-drawer]::after {
   pointer-events: none;
 }
+
+/* Product and mixer use the WebView's available height. The dock has its own row. */
+.app.immersive {
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--app-height, 100dvh);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #51372d;
+}
+.immersive .screen {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.immersive .route-page {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+.immersive .dock {
+  position: static;
+  flex: none;
+  transform: none;
+  margin: 0 auto;
+  padding-bottom: calc(8px + var(--safe-bottom));
+}
+.immersive .mixstage,
+.immersive .productstage {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  padding-top: calc(10px + var(--safe-top));
+  align-content: stretch;
+  justify-content: stretch;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.immersive .mixstage {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  padding-bottom: 8px;
+}
+.mixstage .glassarea {
+  min-height: 0;
+  display: grid;
+  place-content: normal;
+  place-items: center;
+  container-type: size;
+}
+.glassarea .tumbler {
+  width: min(185px, 85cqw, 63cqh);
+}
+.mixtitle p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.immersive .productstage {
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+}
+.productstage .productimage {
+  min-height: 0;
+  height: 100%;
+  margin-block: 0;
+}
+.productstage > .glassbtn {
+  justify-self: start;
+}
+@container (max-height: 650px) {
+  .mixtitle h1 {
+    font-size: 34px;
+  }
+  .mixcontrols {
+    margin-top: 2px;
+  }
+  .ingredientrail {
+    margin-block: 4px;
+  }
+  .ingredientrail button {
+    padding: 7px 10px;
+  }
+  .ingredientrail b {
+    margin-top: 3px;
+  }
+  .productstage .plate {
+    margin-block: 6px;
+  }
+  .productstage .plate > div {
+    padding: 5px 12px;
+  }
+  .productstage h1 {
+    margin-top: 4px;
+  }
+  .productstage > .glassbtn {
+    margin: 2px 0;
+  }
+}
+@container (max-height: 390px) {
+  .mixtitle p {
+    display: none;
+  }
+  .immersive .mixstage {
+    grid-template-rows: auto auto minmax(64px, 1fr) auto;
+  }
+  .immersive .productstage {
+    grid-template-rows: auto auto auto auto minmax(64px, 1fr) auto;
+  }
+}
+.productstage .stageveil {
+  inset: 0;
+}
+.sheet {
+  max-height: calc(var(--app-height, 100dvh) - var(--safe-top) - 12px);
+}

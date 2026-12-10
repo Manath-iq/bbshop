@@ -161,8 +161,7 @@ export function ProfilePage({
       </Link>
       {(demo || staff) && (
         <Link className="panel linkrow" to="/staff">
-          {demo ? "Демо-панель сотрудника" : "Панель сотрудника"}{" "}
-          <ArrowUpRight />
+          Панель сотрудника <ArrowUpRight />
         </Link>
       )}
       {profile && (
@@ -171,7 +170,7 @@ export function ProfilePage({
         </button>
       )}
       <Sheet title="Настройки профиля" open={edit} close={() => setEdit(false)}>
-        {demo && <p>Демо-анкета. Используйте вымышленные значения.</p>}
+        {demo && <p>Для примерки профиля используйте вымышленные значения.</p>}
         <label>
           Цель
           <select

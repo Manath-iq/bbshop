@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import {
+  ingredientText,
   api,
   useCart,
   useOrders,
@@ -55,7 +56,13 @@ export type Details = Order & {
   events: { status: string; reason: string; at: number }[];
   notifications: { id: number; state: string }[];
 };
-export function Basket({ checkout = false }: { checkout?: boolean }) {
+export function Basket({
+  checkout = false,
+  trial = false,
+}: {
+  checkout?: boolean;
+  trial?: boolean;
+}) {
   const cart = useCart(),
     nav = useNavigate(),
     [requested, setTime] = useState<number | null>(null),
@@ -340,7 +347,11 @@ export function Basket({ checkout = false }: { checkout?: boolean }) {
             />
             Сообщить в Telegram о заказе
           </label>
-          <p className="muted">Оплата при получении</p>
+          <p className="muted">
+            {trial
+              ? "Пробный заказ. Оплата и выдача не предусмотрены."
+              : "Оплата при получении"}
+          </p>
         </>
       )}
       <div className="row section">
@@ -416,7 +427,7 @@ export function OrderList({ demo }: { demo: boolean }) {
       ))}
       {inbox.length > 0 && (
         <>
-          <Section title="Симуляция Telegram" />
+          <Section title="Уведомления о заказах" />
           {inbox.map((m, i) => (
             <p key={i} className="panel">
               {numberLabel(m.num)} · {m.message} · {time(m.at)}
@@ -493,7 +504,7 @@ export function Tracking() {
             </b>
             {rub(x.price * x.qty)}
           </div>
-          <p>{x.composition}</p>
+          <p>{ingredientText(x.composition)}</p>
           {o.status === "completed" && (
             <>
               <label>

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import {
+  ingredientText,
   useFoods,
   useProfile,
   useCurrentWorkout,
@@ -323,35 +324,37 @@ function Detail({ f, foods }: { f: Food; foods: Food[] }) {
       />
       <div className="stagebottom">
         <div className="recipe-strip" aria-label="Ингредиенты">
-          {f.composition.split(", ").map((label) => {
-            const key = /молоко/.test(label)
-              ? "milk"
-              : /банан/.test(label)
-                ? "banana"
-                : /ягод/.test(label)
-                  ? "blueberry"
-                  : /какао/.test(label)
-                    ? "cocoa"
-                    : /сывороточ/.test(label)
-                      ? "whey-vanilla"
-                      : /йогурт/.test(label)
-                        ? "yogurt"
-                        : /овсян/.test(label)
-                          ? "oat"
-                          : /манго/.test(label)
-                            ? "mango"
-                            : /горох/.test(label)
-                              ? "pea"
-                              : label === "вода"
-                                ? "water"
-                                : "";
-            return (
-              <button key={label} onClick={() => set(true)}>
-                {key && <img src={"/images/i-" + key + ".webp"} alt="" />}
-                <span>{label}</span>
-              </button>
-            );
-          })}
+          {ingredientText(f.composition)
+            .split(", ")
+            .map((label) => {
+              const key = /молоко/.test(label)
+                ? "milk"
+                : /банан/.test(label)
+                  ? "banana"
+                  : /ягод/.test(label)
+                    ? "blueberry"
+                    : /какао/.test(label)
+                      ? "cocoa"
+                      : /сывороточ/.test(label)
+                        ? "whey-vanilla"
+                        : /йогурт/.test(label)
+                          ? "yogurt"
+                          : /овсян/.test(label)
+                            ? "oat"
+                            : /манго/.test(label)
+                              ? "mango"
+                              : /горох/.test(label)
+                                ? "pea"
+                                : label === "вода"
+                                  ? "water"
+                                  : "";
+              return (
+                <button key={label} onClick={() => set(true)}>
+                  {key && <img src={"/images/i-" + key + ".webp"} alt="" />}
+                  <span>{label}</span>
+                </button>
+              );
+            })}
         </div>
         <div className="plate">
           <div>
@@ -412,7 +415,7 @@ function Detail({ f, foods }: { f: Food; foods: Food[] }) {
         </div>
       </div>
       <Sheet open={sheet} close={() => set(false)} title={f.name}>
-        <p>{f.composition}</p>
+        <p>{ingredientText(f.composition)}</p>
         <small>Аллергены и особенности</small>
         <p>
           {f.allergens || "Известные аллергены не указаны"}. Возможные следы не
@@ -425,7 +428,9 @@ function Detail({ f, foods }: { f: Food; foods: Food[] }) {
         />
         <Macros food={f} factor={per ? 100 / f.size : 1} />
         {w.stage !== stages[0] && (
-          <p>{rankFood([f], w, p ?? undefined)[0]?.reason}</p>
+          <p>
+            {ingredientText(rankFood([f], w, p ?? undefined)[0]?.reason ?? "")}
+          </p>
         )}
         <Section title="Ещё из меню" />
         <div className="chips">

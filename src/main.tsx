@@ -114,6 +114,11 @@ function App() {
     wa.expand();
     if (wa.isVersionAtLeast?.("8.0")) wa.requestFullscreen?.();
     const update = () => {
+      if (wa.viewportHeight && wa.viewportHeight > 0)
+        document.documentElement.style.setProperty(
+          "--app-height",
+          wa.viewportHeight + "px",
+        );
       for (const k of ["top", "bottom"] as const)
         document.documentElement.style.setProperty(
           "--tg-" + k,
@@ -123,11 +128,17 @@ function App() {
         );
     };
     update();
-    wa.onEvent?.("safeAreaChanged", update);
-    wa.onEvent?.("contentSafeAreaChanged", update);
+    const events = [
+      "safeAreaChanged",
+      "contentSafeAreaChanged",
+      "viewportChanged",
+      "fullscreenChanged",
+    ];
+    events.forEach((event) => wa.onEvent?.(event, update));
     const start = wa.initDataUnsafe?.start_param;
     if (start?.startsWith("order_"))
       initialNav.current("/orders/" + start.slice(6), { replace: true });
+    return () => events.forEach((event) => wa.offEvent?.(event, update));
   }, [user.data]);
   useEffect(() => {
     const wa = tg();
@@ -160,6 +171,10 @@ function App() {
       </main>
     );
   const u = user.data;
+  const showCartDock =
+    cart.items.length > 0 &&
+    !immersive &&
+    !["/cart", "/checkout", "/staff"].includes(path);
   return (
     <main
       className={
@@ -168,7 +183,7 @@ function App() {
         (immersive ? "immersive" : "")
       }
     >
-      <div className={"screen " + (cart.items.length ? "hascart" : "")}>
+      <div className={"screen " + (showCartDock ? "hascart" : "")}>
         {!root && !immersive && (
           <header className="minihead">
             <button
@@ -196,6 +211,7 @@ function App() {
             fallback={<div className="skeleton" aria-label="Загружаем экран" />}
           >
             <motion.div
+              className="route-page"
               key={path}
               initial={{ opacity: 0.75, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
@@ -207,7 +223,10 @@ function App() {
                 <Route path="menu/:slug" element={<Product />} />
                 <Route path="mix" element={<Mixer />} />
                 <Route path="cart" element={<Basket />} />
-                <Route path="checkout" element={<Basket checkout />} />
+                <Route
+                  path="checkout"
+                  element={<Basket checkout trial={u.demo} />}
+                />
                 <Route path="orders" element={<OrderList demo={u.demo} />} />
                 <Route path="orders/:id" element={<Tracking />} />
                 <Route path="workout" element={<WorkoutPage />} />
@@ -227,20 +246,16 @@ function App() {
             </motion.div>
           </Suspense>
         </Boundary>
-        {u.demo && !immersive && <footer>Демо-меню · BB SHOP</footer>}
       </div>
       {!last && (
         <div className="dock">
-          {cart.items.length > 0 &&
-            !["/cart", "/checkout", "/mix", "/staff"].includes(path) && (
-              <Link className="cartdock" to="/cart">
-                <ShoppingBag size={17} />
-                Корзина · {cart.items.reduce((s, x) => s + x.qty, 0)}
-                <b>
-                  {rub(cart.items.reduce((s, x) => s + x.price * x.qty, 0))}
-                </b>
-              </Link>
-            )}
+          {showCartDock && (
+            <Link className="cartdock" to="/cart">
+              <ShoppingBag size={17} />
+              Корзина · {cart.items.reduce((s, x) => s + x.qty, 0)}
+              <b>{rub(cart.items.reduce((s, x) => s + x.price * x.qty, 0))}</b>
+            </Link>
+          )}
           <nav>
             {tabs.map(([url, label, Icon]) => {
               const active =

@@ -19,7 +19,7 @@ test("customer, barista, notification, diary and repeat", async ({
   await expect(page.getByText("Chocolate Banana × 2")).toBeVisible();
   const staff = await context.newPage();
   await staff.goto("/staff");
-  await staff.getByRole("button", { name: "Войти как демо-сотрудник" }).click();
+  await staff.getByRole("button", { name: "Открыть панель сотрудника" }).click();
   for (const [tab, act] of [
     ["Новые", "Принять"],
     ["Запланированные", "Начать готовить"],
@@ -43,7 +43,7 @@ test("customer, barista, notification, diary and repeat", async ({
   await page.getByRole("button", { name: "+250 мл", exact: true }).click();
   await expect(page.getByText("Вода · 250 мл")).toBeVisible();
   await page.goto("/orders");
-  await expect(page.getByText("Симуляция Telegram")).toBeVisible();
+  await expect(page.getByText("Уведомления о заказах")).toBeVisible();
 });
 test("mix, recipe, edit cart", async ({ page }) => {
   await page.goto("/mix");
@@ -120,7 +120,7 @@ test("profile, filters, keyboard-sized viewport and staff tablet", async ({
   await expect(page.locator(".foodcard")).toHaveCount(1);
   await page.setViewportSize({ width: 834, height: 1112 });
   await page.goto("/staff");
-  await page.getByText("Войти как демо-сотрудник").click();
+  await page.getByText("Открыть панель сотрудника").click();
   await page.getByRole("button", { name: "Меню", exact: true }).click();
   await page.getByRole("button", { name: /Vanilla Protein/ }).click();
   await expect(page.getByLabel("Цена, ₽")).toBeVisible();

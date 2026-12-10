@@ -20,6 +20,8 @@ type Tg = {
   isVersionAtLeast?(s: string): boolean;
   safeAreaInset?: { top: number; bottom: number };
   contentSafeAreaInset?: { top: number; bottom: number };
+  viewportHeight?: number;
+  offEvent?(s: string, f: () => void): void;
   onEvent?(s: string, f: () => void): void;
   BackButton: {
     show(): void;
@@ -74,11 +76,19 @@ function authenticate() {
   if (!auth)
     auth = (async () => {
       const { demo } = await api<{ demo: boolean }>("/config");
-      if ((!demo || /tgWebApp(?:Data|Platform|Version)=/.test(location.hash) || sessionStorage.getItem("bb-tg") === "1") && !tg()) {
+      if (
+        (!demo ||
+          /tgWebApp(?:Data|Platform|Version)=/.test(location.hash) ||
+          sessionStorage.getItem("bb-tg") === "1") &&
+        !tg()
+      ) {
         await new Promise<void>((ok, err) => {
           const s = document.createElement("script");
           s.src = "https://telegram.org/js/telegram-web-app.js";
-          s.onload = () => { if (tg()?.initData) sessionStorage.setItem("bb-tg","1"); ok(); };
+          s.onload = () => {
+            if (tg()?.initData) sessionStorage.setItem("bb-tg", "1");
+            ok();
+          };
           s.onerror = () => err(Error("Не удалось подключиться к Telegram"));
           document.head.appendChild(s);
         });
@@ -164,3 +174,9 @@ export function useCurrentWorkout() {
 export const useNotice = create<{ msg: string; show: (msg: string) => void }>(
   (set) => ({ msg: "", show: (msg) => set({ msg }) }),
 );
+
+// Older menu snapshots retain the original editorial wording in D1.
+export const ingredientText = (text: string) =>
+  text
+    .replace("демонстрационная электролитная смесь", "электролитная смесь")
+    .replace("демонстрационный батончик", "протеиновый батончик");

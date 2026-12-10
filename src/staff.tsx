@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api, refresh, useData, useOrders } from "./data";
+import { ingredientText, api, refresh, useData, useOrders } from "./data";
 import { Action, Chips, Empty, Head, Section, Sheet } from "./ui";
 import {
   dateKey,
@@ -21,14 +21,14 @@ export function Staff({ demo, staff }: { demo: boolean; staff: boolean }) {
         <Empty>
           {demo ? (
             <>
-              <p>Демо-сотрудник увидит только заказы вашего демо-бара.</p>
+              <p>Здесь появятся заказы, оформленные в вашей сессии.</p>
               <Action
                 run={async () => {
                   await api("/demo/staff", "POST", {});
                   set(true);
                 }}
               >
-                Войти как демо-сотрудник
+                Открыть панель сотрудника
               </Action>
             </>
           ) : (
@@ -149,7 +149,7 @@ function StaffOrder({ id, close }: { id: string; close: () => void }) {
           <b>
             {f.name} × {f.qty} · {f.size} {f.unit}
           </b>
-          <p>{f.composition}</p>
+          <p>{ingredientText(f.composition)}</p>
           <small>Аллергены · {f.allergens || "не указаны"}</small>
         </div>
       ))}
@@ -168,7 +168,7 @@ function StaffOrder({ id, close }: { id: string; close: () => void }) {
             Уведомление ·{" "}
             {
               {
-                demo: "симуляция",
+                demo: "в приложении",
                 queued: "в очереди",
                 sent: "отправлено",
                 failed: "не доставлено",

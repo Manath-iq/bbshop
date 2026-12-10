@@ -2,8 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "motion/react";
 import {
-  FlaskConical,
-  Bookmark,
   Plus,
   Check,
   SlidersHorizontal,
@@ -86,18 +84,6 @@ export function Mixer() {
   };
   return (
     <div className="mixstage">
-      <div className="stagehead">
-        <small>
-          <FlaskConical size={14} /> BB SHOP / КОНСТРУКТОР
-        </small>
-        <button
-          className="icon"
-          aria-label="Рецепты"
-          onClick={() => open("Рецепты")}
-        >
-          <Bookmark />
-        </button>
-      </div>
       <div className="mixtitle">
         <h1>
           Mix <i>Lab.</i>
@@ -125,7 +111,6 @@ export function Mixer() {
           </div>
           <img src="/images/glass.webp" alt="Стакан для вашей смеси" />
         </motion.div>
-        <span>{mix.size} мл</span>
       </div>
       <div className="mixcontrols">
         <div className="row">
