@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   Link,
   useNavigate,
@@ -17,7 +17,8 @@ import {
   X,
   FlaskConical,
   ChevronDown,
-  ShoppingBag,
+  Leaf,
+  Clock3,
 } from "lucide-react";
 import { motion } from "motion/react";
 import {
@@ -285,8 +286,27 @@ export function Product() {
     </Empty>
   );
 }
+const sceneColors: Record<string, string> = {
+  "vanilla-pro": "#573015",
+  "choco-banana": "#88482d",
+  "berry-pro": "#a04863",
+  "plant-power": "#656e4f",
+  "mango-flow": "#b9661c",
+  "green-fresh": "#737c26",
+  "berry-smoothie": "#795878",
+  "electrolyte-lemon": "#ac903d",
+  water: "#47647e",
+  espresso: "#794922",
+  "iced-latte": "#996345",
+  "protein-bar": "#8a6443",
+  "yogurt-bowl": "#856b88",
+  "chicken-wrap": "#697541",
+  "peanut-oats": "#91724e",
+  banana: "#a76c28",
+};
 function Detail({ f, foods }: { f: Food; foods: Food[] }) {
   const [sheet, set] = useState(false),
+    [portion, setPortion] = useState(false),
     [per, setPer] = useState(false),
     [qty, setQty] = useState(1),
     [added, setAdded] = useState(false),
@@ -298,96 +318,89 @@ function Detail({ f, foods }: { f: Food; foods: Food[] }) {
   return (
     <div
       className="productstage"
-      style={{ backgroundImage: "url(" + picture(f.id) + ")" }}
+      style={
+        { "--product-tone": sceneColors[f.id] ?? "#64523b" } as CSSProperties
+      }
     >
-      <div className="stageveil" />
-      <div className="stagehead">
-        <small>{f.category} / BB SHOP</small>
+      <header className="producthead">
+        <h1>{f.name}</h1>
         <button
           className="icon"
           aria-label="Закрыть"
           onClick={() => nav("/menu")}
         >
-          <X />
+          <X size={20} />
         </button>
+        <Macros food={f} factor={per ? 100 / f.size : 1} />
+        <button className="product-composition" onClick={() => set(true)}>
+          Состав <ChevronDown size={14} />
+        </button>
+      </header>
+      <div
+        className={
+          "product-shot" + (f.id === "vanilla-pro" ? " portrait-shot" : "")
+        }
+      >
+        <motion.img
+          layoutId={"photo-" + f.id}
+          src={
+            f.id === "vanilla-pro"
+              ? "/images/vanilla-detail.webp"
+              : picture(f.id)
+          }
+          alt={f.name}
+        />
       </div>
-      <h1>{f.name}</h1>
-      <Macros food={f} factor={per ? 100 / f.size : 1} />
-      <button className="glassbtn" onClick={() => set(true)}>
-        Состав <ChevronDown size={16} />
-      </button>
-      <motion.img
-        className="productimage"
-        layoutId={"photo-" + f.id}
-        src={picture(f.id)}
-        alt={f.name}
-      />
       <div className="stagebottom">
         <div className="recipe-strip" aria-label="Ингредиенты">
           {ingredientText(f.composition)
             .split(", ")
             .map((label) => {
-              const key = /молоко/.test(label)
-                ? "milk"
-                : /банан/.test(label)
-                  ? "banana"
-                  : /ягод/.test(label)
-                    ? "blueberry"
-                    : /какао/.test(label)
-                      ? "cocoa"
-                      : /сывороточ/.test(label)
-                        ? "whey-vanilla"
-                        : /йогурт/.test(label)
-                          ? "yogurt"
-                          : /овсян/.test(label)
-                            ? "oat"
-                            : /манго/.test(label)
-                              ? "mango"
-                              : /горох/.test(label)
-                                ? "pea"
-                                : label === "вода"
-                                  ? "water"
-                                  : "";
+              const key =
+                label === "ваниль"
+                  ? "vanilla"
+                  : /молоко/.test(label)
+                    ? "milk"
+                    : /банан/.test(label)
+                      ? "banana"
+                      : /ягод/.test(label)
+                        ? "blueberry"
+                        : /какао/.test(label)
+                          ? "cocoa"
+                          : /сывороточ/.test(label)
+                            ? "whey-vanilla"
+                            : /йогурт/.test(label)
+                              ? "yogurt"
+                              : /овсян/.test(label)
+                                ? "oat"
+                                : /манго/.test(label)
+                                  ? "mango"
+                                  : /горох/.test(label)
+                                    ? "pea"
+                                    : label === "вода"
+                                      ? "water"
+                                      : "";
               return (
                 <button key={label} onClick={() => set(true)}>
-                  {key && <img src={"/images/i-" + key + ".webp"} alt="" />}
+                  {key ? (
+                    <img src={"/images/i-" + key + ".webp"} alt="" />
+                  ) : (
+                    <Leaf size={21} aria-hidden="true" />
+                  )}
                   <span>{label}</span>
                 </button>
               );
             })}
         </div>
-        <div className="plate">
-          <div>
-            <small>Порция</small>
-            <b>
-              {f.size} {f.unit}
-            </b>
-          </div>
-          <div>
-            <small>Приготовление</small>
-            <b>
-              {f.prepMin}–{f.prepMax} мин
-            </b>
-          </div>
-        </div>
         <div className="buy">
-          <div className="step">
-            <button
-              aria-label="Уменьшить"
-              disabled={qty <= 1}
-              onClick={() => setQty(qty - 1)}
-            >
-              <Minus />
-            </button>
-            {qty}
-            <button
-              aria-label="Увеличить"
-              disabled={qty >= 10}
-              onClick={() => setQty(qty + 1)}
-            >
-              <Plus />
-            </button>
-          </div>
+          <button
+            className="portion-pill"
+            aria-label="Порция и количество"
+            onClick={() => setPortion(true)}
+          >
+            {qty > 1 && qty + " × "}
+            {f.size} {f.unit} <ChevronDown size={14} />
+          </button>
           <button
             className="cta"
             disabled={!f.available}
@@ -405,7 +418,7 @@ function Detail({ f, foods }: { f: Food; foods: Food[] }) {
               }
             }}
           >
-            <ShoppingBag size={17} />
+            {!added && f.available && <Plus size={19} />}
             {!f.available
               ? "Нет в наличии"
               : added
@@ -414,7 +427,47 @@ function Detail({ f, foods }: { f: Food; foods: Food[] }) {
           </button>
         </div>
       </div>
+      <Sheet
+        open={portion}
+        close={() => setPortion(false)}
+        title="Порция и количество"
+      >
+        <div className="row">
+          <strong>
+            {f.size} {f.unit} · {rub(f.price)}
+          </strong>{" "}
+          <div className="step">
+            <button
+              aria-label="Уменьшить"
+              disabled={qty <= 1}
+              onClick={() => {
+                setQty(qty - 1);
+                setAdded(false);
+              }}
+            >
+              <Minus />
+            </button>
+            {qty}
+            <button
+              aria-label="Увеличить"
+              disabled={qty >= 10}
+              onClick={() => {
+                setQty(qty + 1);
+                setAdded(false);
+              }}
+            >
+              <Plus />
+            </button>
+          </div>
+        </div>
+        <button className="cta" onClick={() => setPortion(false)}>
+          Готово
+        </button>
+      </Sheet>
       <Sheet open={sheet} close={() => set(false)} title={f.name}>
+        <p className="muted">
+          <Clock3 size={14} /> {f.prepMin}–{f.prepMax} мин · {f.category}
+        </p>
         <p>{ingredientText(f.composition)}</p>
         <small>Аллергены и особенности</small>
         <p>

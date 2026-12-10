@@ -8,7 +8,9 @@ test("customer, barista, notification, diary and repeat", async ({
   await page.goto("/");
   await expect(page.getByText("Выбор бара")).toBeVisible();
   await page.goto("/menu/choco-banana");
+  await page.getByRole("button", { name: "Порция и количество" }).click();
   await page.getByRole("button", { name: "Увеличить" }).click();
+  await page.getByRole("button", { name: "Готово", exact: true }).click();
   await page.getByRole("button", { name: /738/ }).click();
   await page.getByRole("button", { name: "В корзину", exact: true }).click();
   await page.getByRole("button", { name: "К оформлению" }).click();
@@ -19,7 +21,9 @@ test("customer, barista, notification, diary and repeat", async ({
   await expect(page.getByText("Chocolate Banana × 2")).toBeVisible();
   const staff = await context.newPage();
   await staff.goto("/staff");
-  await staff.getByRole("button", { name: "Открыть панель сотрудника" }).click();
+  await staff
+    .getByRole("button", { name: "Открыть панель сотрудника" })
+    .click();
   for (const [tab, act] of [
     ["Новые", "Принять"],
     ["Запланированные", "Начать готовить"],
