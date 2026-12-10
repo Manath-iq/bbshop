@@ -12,7 +12,8 @@
     "deploy": "npm run build && wrangler deploy",
     "db:local": "wrangler d1 migrations apply bbshop-db --local",
     "seed:demo": "wrangler d1 execute bbshop-db --local --file seed/demo.sql",
-    "lint": "eslint src shared worker"
+    "lint": "eslint src shared worker",
+    "deploy:demo": "BB_DEMO_BUILD=1 npm run build && wrangler deploy --config dist/bbshop/wrangler.json"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",

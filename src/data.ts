@@ -74,11 +74,11 @@ function authenticate() {
   if (!auth)
     auth = (async () => {
       const { demo } = await api<{ demo: boolean }>("/config");
-      if (!demo && !tg()) {
+      if ((!demo || /tgWebApp(?:Data|Platform|Version)=/.test(location.hash) || sessionStorage.getItem("bb-tg") === "1") && !tg()) {
         await new Promise<void>((ok, err) => {
           const s = document.createElement("script");
           s.src = "https://telegram.org/js/telegram-web-app.js";
-          s.onload = () => ok();
+          s.onload = () => { if (tg()?.initData) sessionStorage.setItem("bb-tg","1"); ok(); };
           s.onerror = () => err(Error("Не удалось подключиться к Telegram"));
           document.head.appendChild(s);
         });

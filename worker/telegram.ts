@@ -87,7 +87,7 @@ async function bot(env: Env, payload: object) {
 }
 app.post("/api/telegram/webhook", async (c) => {
   if (
-    demo(c) ||
+    !c.env.TELEGRAM_BOT_TOKEN ||
     !c.env.TELEGRAM_WEBHOOK_SECRET ||
     c.req.header("X-Telegram-Bot-Api-Secret-Token") !==
       c.env.TELEGRAM_WEBHOOK_SECRET
@@ -118,10 +118,10 @@ app.post("/api/telegram/webhook", async (c) => {
   ) {
     const result = await bot(c.env, {
       chat_id: u.message.chat.id,
-      text: "BB SHOP · Выберите блюда, оформите самовывоз и покажите номер заказа у стойки рядом с DDX.",
+      text: demo(c) ? "Добро пожаловать в демо BB SHOP! Откройте меню, соберите коктейль и попробуйте оформить демо-заказ." : "BB SHOP · Выберите блюда, оформите самовывоз и покажите номер заказа у стойки рядом с DDX.",
       reply_markup: {
         inline_keyboard: [
-          [{ text: "Открыть BB SHOP", web_app: { url: c.env.APP_URL } }],
+          [{ text: "Открыть BB SHOP", web_app: { url: c.env.APP_URL || new URL(c.req.url).origin } }],
         ],
       },
     });
