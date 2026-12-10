@@ -1,36 +1,225 @@
-import {app,body,sql,session,demo,fail,type Env} from './base'
-import {statuses,numberLabel,rub,type Snapshot} from '../shared/domain'
-import {z} from 'zod'
-const bytes=(s:string)=>new TextEncoder().encode(s)
-async function key(raw:BufferSource){return crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])}
-export async function verifyInit(raw:string,token:string,now=Date.now()){
- const p=new URLSearchParams(raw),hex=p.get('hash')||'',age=now/1000-Number(p.get('auth_date'))
- if(!/^[a-f0-9]{64}$/.test(hex)||!Number.isFinite(age)||age< -30||age>3600||new Set(p.keys()).size!==p.size)return null
- p.delete('hash');p.sort()
- const secret=await crypto.subtle.sign('HMAC',await key(bytes('WebAppData')),bytes(token))
- if(!await crypto.subtle.verify('HMAC',await key(secret),Uint8Array.from(hex.match(/../g)!,x=>parseInt(x,16)),bytes([...p].map(([k,v])=>k+'='+v).join('\n'))))return null
- try{return z.object({id:z.number().int().positive(),first_name:z.string()}).parse(JSON.parse(p.get('user')||''))}catch{return null}}
-app.post('/api/auth/telegram',async c=>{if(demo(c)||!c.env.TELEGRAM_BOT_TOKEN)return fail(403,'Telegram не подключён')
- const {initData}=await body(c,z.object({initData:z.string().max(12000)})),u=await verifyInit(initData,c.env.TELEGRAM_BOT_TOKEN)
- if(!u)return fail(401,'Откройте приложение заново в Telegram')
- return session(c,{uid:String(u.id),scope:'live',role:c.env.STAFF_TELEGRAM_IDS?.split(',').map(s=>s.trim()).includes(String(u.id))?'staff':'client',name:u.first_name})})
-async function bot(env:Env,payload:object){
- const r=await fetch('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
- return await r.json() as {ok:boolean;error_code?:number;parameters?:{retry_after?:number}}}
-app.post('/api/telegram/webhook',async c=>{if(demo(c)||!c.env.TELEGRAM_WEBHOOK_SECRET||c.req.header('X-Telegram-Bot-Api-Secret-Token')!==c.env.TELEGRAM_WEBHOOK_SECRET)fail(403,'Доступ закрыт')
- const u=await body(c,z.object({update_id:z.number().int(),message:z.object({text:z.string().optional(),chat:z.object({id:z.number(),type:z.string()})}).optional()}))
- const seen=await sql(c,'INSERT OR IGNORE INTO telegram_updates VALUES(?,?)',u.update_id,Date.now()).run()
- if(seen.meta.changes&&u.message?.chat.type==='private'&&/^\/(start|help)\b/.test(u.message.text||'')){
- const result=await bot(c.env,{chat_id:u.message.chat.id,text:'BB SHOP · Выберите блюда, оформите самовывоз и покажите номер заказа у стойки рядом с DDX.',reply_markup:{inline_keyboard:[[{text:'Открыть BB SHOP',web_app:{url:c.env.APP_URL}}]]}})
- if(!result.ok){await sql(c,'DELETE FROM telegram_updates WHERE id=?',u.update_id).run();throw Error('bot unavailable')}}
- return c.json({ok:true})})
-export async function deliver(env:Env){if(env.APP_MODE==='demo'||!env.TELEGRAM_BOT_TOKEN)return
- const now=Date.now(),db=env.DB
- const rows=(await db.prepare("SELECT n.id,n.attempts,o.uid,o.id AS oid,o.num,o.total,o.items,e.status,e.reason FROM notifications n JOIN orders o ON o.id=n.oid JOIN events e ON e.oid=n.oid AND e.version=n.version WHERE n.state='queued' AND n.next<=? AND n.lease<? LIMIT 10").bind(now,now).all<{id:number;uid:string;oid:string;num:number;total:number;items:string;attempts:number;status:string;reason:string}>()).results
- for(const n of rows){const locked=await db.prepare("UPDATE notifications SET lease=?,attempts=attempts+1 WHERE id=? AND lease<? AND state='queued'").bind(now+60000,n.id,now).run()
- if(!locked.meta.changes)continue
- const result=await bot(env,{chat_id:n.uid,text:'BB SHOP · '+numberLabel(n.num)+' · '+statuses[n.status]+'\n'+(JSON.parse(n.items) as Snapshot[]).map(x=>x.name+' × '+x.qty).join('\n')+'\n'+rub(n.total)+' · при получении\nРамус Молл, рядом с DDX\n'+n.reason,reply_markup:{inline_keyboard:[[{text:'Открыть заказ',url:'https://t.me/'+env.BOT_USERNAME+'?startapp=order_'+n.oid}]]}}).catch(()=>({ok:false,error_code:503,parameters:undefined}))
- const state=result.ok?'sent':n.attempts>=5||[400,403].includes(result.error_code??0)?'failed':'queued'
- await db.prepare('UPDATE notifications SET state=?,next=?,lease=0 WHERE id=? AND lease=?').bind(state,Date.now()+1000*(result.parameters?.retry_after??2**(n.attempts+3)),n.id,now+60000).run()}}
-app.post('/api/staff/notifications/:id/retry',async c=>{const r=await sql(c,"UPDATE notifications SET state='queued',attempts=0,next=0 WHERE id=? AND state='failed' AND oid IN (SELECT id FROM orders WHERE scope=?)",c.req.param('id'),c.get('user').scope).run()
- if(!r.meta.changes)fail(409,'Повтор недоступен');c.executionCtx.waitUntil(deliver(c.env));return c.json({ok:true})})
+import { Hono } from "hono";
+import { type App, body, sql, session, demo, fail, type Env } from "./base";
+import { statuses, numberLabel, rub, type Snapshot } from "../shared/domain";
+import { z } from "zod";
+export const telegram = new Hono<App>();
+const app = telegram;
+const bytes = (s: string) => new TextEncoder().encode(s);
+async function key(raw: BufferSource) {
+  return crypto.subtle.importKey(
+    "raw",
+    raw,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"],
+  );
+}
+export async function verifyInit(raw: string, token: string, now = Date.now()) {
+  const p = new URLSearchParams(raw),
+    hex = p.get("hash") || "",
+    age = now / 1000 - Number(p.get("auth_date"));
+  if (
+    !/^[a-f0-9]{64}$/.test(hex) ||
+    !Number.isFinite(age) ||
+    age < -30 ||
+    age > 3600 ||
+    new Set(p.keys()).size !== p.size
+  )
+    return null;
+  p.delete("hash");
+  p.sort();
+  const secret = await crypto.subtle.sign(
+    "HMAC",
+    await key(bytes("WebAppData")),
+    bytes(token),
+  );
+  if (
+    !(await crypto.subtle.verify(
+      "HMAC",
+      await key(secret),
+      Uint8Array.from(hex.match(/../g)!, (x) => parseInt(x, 16)),
+      bytes([...p].map(([k, v]) => k + "=" + v).join("\n")),
+    ))
+  )
+    return null;
+  try {
+    return z
+      .object({ id: z.number().int().positive(), first_name: z.string() })
+      .parse(JSON.parse(p.get("user") || ""));
+  } catch {
+    return null;
+  }
+}
+app.post("/api/auth/telegram", async (c) => {
+  if (demo(c) || !c.env.TELEGRAM_BOT_TOKEN)
+    return fail(403, "Telegram не подключён");
+  const { initData } = await body(
+      c,
+      z.object({ initData: z.string().max(12000) }),
+    ),
+    u = await verifyInit(initData, c.env.TELEGRAM_BOT_TOKEN);
+  if (!u) return fail(401, "Откройте приложение заново в Telegram");
+  return session(c, {
+    uid: String(u.id),
+    scope: "live",
+    role: c.env.STAFF_TELEGRAM_IDS?.split(",")
+      .map((s) => s.trim())
+      .includes(String(u.id))
+      ? "staff"
+      : "client",
+    name: u.first_name,
+  });
+});
+async function bot(env: Env, payload: object) {
+  const r = await fetch(
+    "https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
+  return (await r.json()) as {
+    ok: boolean;
+    error_code?: number;
+    parameters?: { retry_after?: number };
+  };
+}
+app.post("/api/telegram/webhook", async (c) => {
+  if (
+    demo(c) ||
+    !c.env.TELEGRAM_WEBHOOK_SECRET ||
+    c.req.header("X-Telegram-Bot-Api-Secret-Token") !==
+      c.env.TELEGRAM_WEBHOOK_SECRET
+  )
+    fail(403, "Доступ закрыт");
+  const u = await body(
+    c,
+    z.object({
+      update_id: z.number().int(),
+      message: z
+        .object({
+          text: z.string().optional(),
+          chat: z.object({ id: z.number(), type: z.string() }),
+        })
+        .optional(),
+    }),
+  );
+  const seen = await sql(
+    c,
+    "INSERT OR IGNORE INTO telegram_updates VALUES(?,?)",
+    u.update_id,
+    Date.now(),
+  ).run();
+  if (
+    seen.meta.changes &&
+    u.message?.chat.type === "private" &&
+    /^\/(start|help)\b/.test(u.message.text || "")
+  ) {
+    const result = await bot(c.env, {
+      chat_id: u.message.chat.id,
+      text: "BB SHOP · Выберите блюда, оформите самовывоз и покажите номер заказа у стойки рядом с DDX.",
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: "Открыть BB SHOP", web_app: { url: c.env.APP_URL } }],
+        ],
+      },
+    });
+    if (!result.ok) {
+      await sql(
+        c,
+        "DELETE FROM telegram_updates WHERE id=?",
+        u.update_id,
+      ).run();
+      throw Error("bot unavailable");
+    }
+  }
+  return c.json({ ok: true });
+});
+export async function deliver(env: Env) {
+  if (env.APP_MODE === "demo" || !env.TELEGRAM_BOT_TOKEN) return;
+  const now = Date.now(),
+    db = env.DB;
+  const rows = (
+    await db
+      .prepare(
+        "SELECT n.id,n.attempts,o.uid,o.id AS oid,o.num,o.total,o.items,e.status,e.reason FROM notifications n JOIN orders o ON o.id=n.oid JOIN events e ON e.oid=n.oid AND e.version=n.version WHERE n.state='queued' AND n.next<=? AND n.lease<? LIMIT 10",
+      )
+      .bind(now, now)
+      .all<{
+        id: number;
+        uid: string;
+        oid: string;
+        num: number;
+        total: number;
+        items: string;
+        attempts: number;
+        status: string;
+        reason: string;
+      }>()
+  ).results;
+  for (const n of rows) {
+    const locked = await db
+      .prepare(
+        "UPDATE notifications SET lease=?,attempts=attempts+1 WHERE id=? AND lease<? AND state='queued'",
+      )
+      .bind(now + 60000, n.id, now)
+      .run();
+    if (!locked.meta.changes) continue;
+    const result = await bot(env, {
+      chat_id: n.uid,
+      text:
+        "BB SHOP · " +
+        numberLabel(n.num) +
+        " · " +
+        statuses[n.status] +
+        "\n" +
+        (JSON.parse(n.items) as Snapshot[])
+          .map((x) => x.name + " × " + x.qty)
+          .join("\n") +
+        "\n" +
+        rub(n.total) +
+        " · при получении\nРамус Молл, рядом с DDX\n" +
+        n.reason,
+      reply_markup: {
+        inline_keyboard: [
+          [
+            {
+              text: "Открыть заказ",
+              url:
+                "https://t.me/" + env.BOT_USERNAME + "?startapp=order_" + n.oid,
+            },
+          ],
+        ],
+      },
+    }).catch(() => ({ ok: false, error_code: 503, parameters: undefined }));
+    const state = result.ok
+      ? "sent"
+      : n.attempts >= 5 || [400, 403].includes(result.error_code ?? 0)
+        ? "failed"
+        : "queued";
+    await db
+      .prepare(
+        "UPDATE notifications SET state=?,next=?,lease=0 WHERE id=? AND lease=?",
+      )
+      .bind(
+        state,
+        Date.now() +
+          1000 * (result.parameters?.retry_after ?? 2 ** (n.attempts + 3)),
+        n.id,
+        now + 60000,
+      )
+      .run();
+  }
+}
+app.post("/api/staff/notifications/:id/retry", async (c) => {
+  const r = await sql(
+    c,
+    "UPDATE notifications SET state='queued',attempts=0,next=0 WHERE id=? AND state='failed' AND oid IN (SELECT id FROM orders WHERE scope=?)",
+    c.req.param("id"),
+    c.get("user").scope,
+  ).run();
+  if (!r.meta.changes) fail(409, "Повтор недоступен");
+  c.executionCtx.waitUntil(deliver(c.env));
+  return c.json({ ok: true });
+});
