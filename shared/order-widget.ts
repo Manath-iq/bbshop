@@ -25,7 +25,7 @@ export function widgetCaption(order: Order, demo = false) {
   }).format(order.eta);
   return [
     `${numberLabel(order.num)} · ${statuses[order.status]}`,
-    active ? `${pickupDate}, ≈ ${time(order.early)}–${time(order.eta)} МСК` : "",
+    active ? `${pickupDate}, примерно к ${time(order.eta)} МСК` : "",
     order.status === "ready" ? "Покажите номер сотруднику у стойки." : "",
     demo ? rub(order.total) : `${rub(order.total)} · оплата при получении`,
     order.reason,
@@ -90,7 +90,7 @@ function render() {
   document.querySelectorAll('.segment').forEach((el,i) => el.classList.toggle('done',index >= i));
   document.getElementById('estimate').classList.toggle('ready',data.status === 'ready');
   let hint = data.day + ' · ориентировочно · МСК';
-  let value = data.early + '–' + data.eta;
+  let value = 'Примерно к ' + data.eta;
   if (index >= 0 && index < 3 && Date.now() > data.deadline) { hint = 'Готовность ещё не подтверждена'; value = 'Уточняем время'; }
   if (data.status === 'ready') { hint = 'Ваш заказ у стойки'; value = 'Покажите ' + data.number; }
   if (data.status === 'completed') { hint = 'До следующей тренировки'; value = 'Спасибо за заказ!'; }

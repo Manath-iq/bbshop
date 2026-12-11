@@ -312,8 +312,7 @@ export function Basket({
           )}
           {!!quote?.eta && (
             <p className="checkout-hint">
-              <Clock3 size={15} /> Ориентировочно {time(quote.early)}–
-              {time(quote.eta)}. Бармен может уточнить время.
+              <Clock3 size={15} /> Примерно к {time(quote.eta)}. Бармен может уточнить время.
             </p>
           )}
           {scheduled && quote && quote.slots.length === 0 && <p className="checkout-hint">Свободных слотов пока нет. Попробуйте позже.</p>}
@@ -463,7 +462,7 @@ export function Tracking({ demo = false }: { demo?: boolean }) {
       <div className={"tracking-pickup" + (o.status === "ready" ? " is-ready" : "")}>
         <Clock3 size={20} aria-hidden="true" />
         <div>
-          <strong>{o.status === "ready" ? "Покажите номер у стойки" : active ? Date.now() > o.eta ? "Уточняем время готовности" : `${day} · ${time(o.early)}–${time(o.eta)}` : statuses[o.status]}</strong>
+          <strong>{o.status === "ready" ? "Покажите номер у стойки" : active ? Date.now() > o.eta ? "Уточняем время готовности" : `${day} · примерно к ${time(o.eta)}` : statuses[o.status]}</strong>
           <small>{active ? o.requested ? `Самовывоз к ${time(o.requested)} · время МСК` : "Ориентировочная готовность · МСК" : "BB SHOP · Рамус Молл"}</small>
         </div>
       </div>

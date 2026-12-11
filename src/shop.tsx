@@ -77,7 +77,7 @@ export function Home({ name }: { name: string }) {
             {numberLabel(active.num)} · {statuses[active.status]}
           </b>
           <span>
-            {time(active.eta)} <ArrowUpRight />
+            ≈ {time(active.eta)} <ArrowUpRight />
           </span>
         </Link>
       )}

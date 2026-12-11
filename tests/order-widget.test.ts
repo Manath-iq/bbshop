@@ -47,6 +47,8 @@ it("keeps the caption short without repeating products or the address", () => {
   expect(caption).not.toContain("Chocolate Banana");
   expect(caption).not.toContain("Рамус Молл");
   expect(caption.length).toBeLessThan(160);
+  expect(caption).toContain("примерно к ");
+  expect(caption).not.toMatch(/\d{2}:\d{2}–\d{2}:\d{2}/);
 });
 
 function environment(messageId: number | null = null) {

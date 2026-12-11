@@ -15,8 +15,8 @@ export function orderCardSvg(order: Order, demo: boolean) {
   const index = steps.indexOf(order.status);
   const ready = order.status === "ready";
   const title = ready ? "Можно забирать!" : statuses[order.status] ?? "Откройте заказ";
-  let hint = `${dateKey(order.eta)} · ориентировочно · МСК`;
-  let estimate = `${time(order.early)}–${time(order.eta)}`;
+  let hint = `${dateKey(order.eta)} · готовность · МСК`;
+  let estimate = `Примерно к ${time(order.eta)}`;
   if (index >= 0 && index < 3 && Date.now() > order.eta) {
     hint = "Готовность ещё не подтверждена";
     estimate = "Уточняем время";

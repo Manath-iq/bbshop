@@ -26,3 +26,9 @@ it("escapes text and does not infer readiness from the estimate", () => {
   expect(svg).not.toContain("Можно забирать!");
   expect(svg).not.toContain('<img src="evil">');
 });
+
+it("shows one estimated ready time instead of a range", () => {
+  const svg = orderCardSvg(sample, true);
+  expect(svg).toContain("Примерно к ");
+  expect(svg).not.toMatch(/\d{2}:\d{2}–\d{2}:\d{2}/);
+});
