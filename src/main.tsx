@@ -257,7 +257,7 @@ function App() {
         </Boundary>
         {root && <Suspense fallback={null}><FirstVisitProfile demo={u.demo} /></Suspense>}
       </div>
-      {!immersive && (
+      {!immersive && !path.startsWith("/staff") && (
         <div className="dock">
           {showCartDock && (
             <Link className="cartdock" to="/cart">

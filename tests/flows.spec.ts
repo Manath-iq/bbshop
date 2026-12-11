@@ -27,12 +27,11 @@ test("customer, barista, notification, diary and repeat", async ({
     .click();
   for (const [tab, act] of [
     ["Новые", "Принять"],
-    ["Запланированные", "Начать готовить"],
-    ["Готовим", "Готово"],
+    ["В работе", "Начать готовить"],
+    ["В работе", "Готово"],
     ["Готовы", "Выдать"],
   ]) {
-    await staff.getByRole("button", { name: tab, exact: true }).click();
-    await staff.locator(".ordercard").first().click();
+    await staff.getByRole("button", { name: new RegExp("^" + tab) }).click();
     await staff.getByRole("button", { name: act, exact: true }).click();
     await staff
       .getByRole("button", { name: "Подтвердить", exact: true })
