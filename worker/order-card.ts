@@ -33,31 +33,31 @@ export function orderCardSvg(order: Order, demo: boolean) {
   const text = (x: number, y: number, size: number, color: string, value: string) =>
     `<text x="${x}" y="${y}" font-size="${size}" fill="${color}">${escape(value)}</text>`;
   const bars = steps.map((_, i) =>
-    `<rect x="${40 + i * 114}" y="252" width="104" height="8" rx="4" fill="${i <= index ? "#d2f66a" : "#363a31"}"/>`,
+    `<rect x="${40 + i * 114}" y="252" width="104" height="8" rx="4" fill="${i <= index ? "#c9b5f8" : "#3b3841"}"/>`,
   ).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="820" viewBox="0 0 640 820">
-    <rect width="640" height="820" fill="#141613"/>
+    <rect width="640" height="820" fill="#161518"/>
     <g font-family="Noto Sans">
-      ${text(40, 56, 27, "#f3f4eb", "BB SHOP.")}
-      ${text(440, 56, 18, "#acb0a4", demo ? "ПРОБНЫЙ ЗАКАЗ" : "САМОВЫВОЗ")}
-      ${text(36, 166, 82, "#f3f4eb", numberLabel(order.num))}
-      ${text(40, 218, 29, "#d2f66a", title)}
+      ${text(40, 56, 27, "#f5f3f7", "BB SHOP.")}
+      ${text(440, 56, 18, "#b2aeb9", demo ? "ПРОБНЫЙ ЗАКАЗ" : "САМОВЫВОЗ")}
+      ${text(36, 166, 82, "#f5f3f7", numberLabel(order.num))}
+      ${text(40, 218, 29, "#c9b5f8", title)}
       ${bars}
-      ${text(40, 290, 17, "#acb0a4", "Отправлен")}
-      ${text(275, 290, 17, "#acb0a4", "Готовим")}
-      ${text(540, 290, 17, "#acb0a4", "Выдан")}
-      <rect x="40" y="326" width="560" height="136" rx="28" fill="${ready ? "#d2f66a" : "#232620"}"/>
-      ${text(64, 369, 19, ready ? "#394126" : "#acb0a4", hint)}
-      ${text(64, 422, 36, ready ? "#141613" : "#f3f4eb", estimate)}
-      ${order.items.slice(0, 2).map((item, i) => text(40, 517 + i * 38, 23, "#f3f4eb", `${short(item.name, 32)} × ${item.qty}`)).join("")}
-      ${order.items.length > 2 ? text(40, 590, 18, "#acb0a4", `Ещё позиций: ${order.items.length - 2}`) : ""}
-      <path d="M40 620H600" stroke="#363a31" stroke-width="2" stroke-dasharray="6 6"/>
-      ${text(40, 666, 20, "#acb0a4", demo ? "Без оплаты и выдачи" : "При получении")}
-      <text x="600" y="666" text-anchor="end" font-size="28" fill="#f3f4eb">${escape(rub(order.total))}</text>
-      <rect x="0" y="708" width="640" height="112" rx="30" fill="#232620"/>
-      <rect x="0" y="770" width="640" height="50" fill="#232620"/>
-      ${text(40, 756, 23, "#f3f4eb", "Рамус Молл")}
-      ${text(40, 790, 18, "#acb0a4", "BB SHOP")}
+      ${text(40, 290, 17, "#b2aeb9", "Отправлен")}
+      ${text(275, 290, 17, "#b2aeb9", "Готовим")}
+      ${text(540, 290, 17, "#b2aeb9", "Выдан")}
+      <rect x="40" y="326" width="560" height="136" rx="28" fill="${ready ? "#c9b5f8" : "#252429"}"/>
+      ${text(64, 369, 19, ready ? "#493858" : "#b2aeb9", hint)}
+      ${text(64, 422, 36, ready ? "#161518" : "#f5f3f7", estimate)}
+      ${order.items.slice(0, 2).map((item, i) => text(40, 517 + i * 38, 23, "#f5f3f7", `${short(item.name, 32)} × ${item.qty}`)).join("")}
+      ${order.items.length > 2 ? text(40, 590, 18, "#b2aeb9", `Ещё позиций: ${order.items.length - 2}`) : ""}
+      <path d="M40 620H600" stroke="#3b3841" stroke-width="2" stroke-dasharray="6 6"/>
+      ${text(40, 666, 20, "#b2aeb9", demo ? "Без оплаты и выдачи" : "При получении")}
+      <text x="600" y="666" text-anchor="end" font-size="28" fill="#f5f3f7">${escape(rub(order.total))}</text>
+      <rect x="0" y="708" width="640" height="112" rx="30" fill="#252429"/>
+      <rect x="0" y="770" width="640" height="50" fill="#252429"/>
+      ${text(40, 756, 23, "#f5f3f7", "Рамус Молл")}
+      ${text(40, 790, 18, "#b2aeb9", "BB SHOP")}
     </g>
   </svg>`;
 }
