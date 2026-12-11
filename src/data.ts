@@ -1,6 +1,7 @@
 import { useQuery, QueryClient } from "@tanstack/react-query";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { haptic } from "./haptics";
 import {
   dateKey,
   stages,
@@ -30,7 +31,11 @@ type Tg = {
     onClick(f: () => void): void;
     offClick(f: () => void): void;
   };
-  HapticFeedback?: { selectionChanged(): void };
+  HapticFeedback?: {
+    selectionChanged(): void;
+    impactOccurred?(style: "light" | "medium" | "heavy" | "rigid" | "soft"): void;
+    notificationOccurred?(type: "success" | "error" | "warning"): void;
+  };
   requestWriteAccess?(f: (v: boolean) => void): void;
   initDataUnsafe?: { start_param?: string };
 };
@@ -69,7 +74,9 @@ export async function api<T>(
     const v = (await r.json()) as { error?: { message: string } };
     throw Error(v.error?.message || "Проверьте соединение");
   }
-  return (await r.json()) as T;
+  const result = (await r.json()) as T;
+  if (method !== "GET" && /^(\/orders$|\/orders\/[^/]+\/cancel$|\/staff\/orders\/[^/]+\/(transition|eta)$|\/profile$|\/nutrition\/entries(?:\/[^/]+)?$|\/hydration\/entries(?:\/[^/]+)?$|\/recipes(?:\/[^/]+)?$)/.test(path)) haptic("success");
+  return result;
 }
 type User = { role: string; name: string; demo: boolean; username?: string; photoUrl?: string };
 let auth: Promise<User> | undefined;
@@ -141,7 +148,6 @@ export const useCart = create<{
           items.push(x);
         }
         set({ items });
-        tg()?.HapticFeedback?.selectionChanged();
       },
     }),
     { name: "bb-cart-v1" },

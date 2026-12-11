@@ -53,6 +53,7 @@ const OrderList = lazy(() =>
 const Staff = lazy(() => import("./staff").then((m) => ({ default: m.Staff })));
 const FirstVisitProfile = lazy(() => import("./profile-wizard").then((m) => ({ default: m.FirstVisitProfile })));
 import "./style.css";
+import { installHaptics } from "./haptics";
 class Boundary extends Component<{ children: ReactNode }, { error: string }> {
   state = { error: "" };
   static getDerivedStateFromError(e: Error) {
@@ -80,6 +81,7 @@ const tabs = [
   ["/profile", "Профиль", UserRound],
 ] as const;
 function App() {
+  useEffect(installHaptics, []);
   const { pathname: path, search } = useLocation(),
     nav = useNavigate(),
     user = useQuery({ queryKey: ["session"], queryFn: boot, retry: false }),

@@ -5,6 +5,7 @@ import { Drawer } from "vaul";
 import { ArrowUpRight, Plus, Clock3, X, Check } from "lucide-react";
 import { rub, type Food, type Macro } from "../shared/domain";
 import { ingredientText, useCart, useNotice } from "./data";
+import { haptic } from "./haptics";
 export const picture = (id: string) =>
   "/images/" + (id === "mix" ? "lab" : id) + ".webp";
 export function Sheet({
@@ -69,6 +70,7 @@ export function Action({
           try {
             await run();
           } catch (e) {
+            haptic("error");
             err(e instanceof Error ? e.message : "Проверьте соединение");
           } finally {
             lock.current = false;

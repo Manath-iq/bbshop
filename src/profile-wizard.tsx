@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { haptic } from "./haptics";
 import { api, refresh, useNotice } from "./data";
 import { Sheet, macroKeys, macroNames } from "./ui";
 import { goals, profileSchema, type Profile } from "../shared/domain";
@@ -61,7 +62,10 @@ export function ProfileWizard({
     heading.current?.focus();
   }, [step]);
   useEffect(() => {
-    if (error) errorMessage.current?.focus();
+    if (error) {
+      errorMessage.current?.focus();
+      haptic("error");
+    }
   }, [error]);
 
   async function skip() {
