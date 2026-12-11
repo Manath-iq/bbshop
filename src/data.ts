@@ -71,7 +71,7 @@ export async function api<T>(
   }
   return (await r.json()) as T;
 }
-type User = { role: string; name: string; demo: boolean };
+type User = { role: string; name: string; demo: boolean; username?: string; photoUrl?: string };
 let auth: Promise<User> | undefined;
 function authenticate() {
   if (!auth)

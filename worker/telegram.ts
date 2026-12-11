@@ -46,7 +46,11 @@ export async function verifyInit(raw: string, token: string, now = Date.now()) {
     return null;
   try {
     return z
-      .object({ id: z.number().int().positive(), first_name: z.string() })
+      .object({
+        id: z.number().int().positive(), first_name: z.string(),
+        username: z.string().max(64).optional(),
+        photo_url: z.string().url().startsWith("https://").optional(),
+      })
       .parse(JSON.parse(p.get("user") || ""));
   } catch {
     return null;
@@ -73,7 +77,7 @@ app.post("/api/auth/telegram", async (c) => {
     const recipient = await sql(c, "SELECT uid FROM telegram_recipients WHERE telegram_id=?", String(u.id)).first<{ uid: string }>();
     if (!recipient) return fail(409, "Откройте приложение заново в Telegram");
     await sql(c, "INSERT OR IGNORE INTO catalog SELECT ?,kind,id,rank,data FROM catalog WHERE scope='seed'", recipient.uid).run();
-    return session(c, { uid: recipient.uid, scope: recipient.uid, name: u.first_name, role: "client" });
+    return session(c, { uid: recipient.uid, scope: recipient.uid, name: u.first_name, role: "client", username: u.username, photoUrl: u.photo_url });
   }
   return session(c, {
     uid: String(u.id),
@@ -84,6 +88,8 @@ app.post("/api/auth/telegram", async (c) => {
       ? "staff"
       : "client",
     name: u.first_name,
+    username: u.username,
+    photoUrl: u.photo_url,
   });
 });
 async function bot(env: Env, payload: object, method = "sendMessage") {

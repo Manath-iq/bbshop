@@ -11,7 +11,7 @@ export type Env = {
   BOT_USERNAME?: string;
   APP_URL?: string;
 };
-type Session = { uid: string; scope: string; role: string; name: string };
+type Session = { uid: string; scope: string; role: string; name: string; username?: string; photoUrl?: string };
 export type App = { Bindings: Env; Variables: { user: Session; rid: string } };
 export type C = Context<App>;
 export const app = new Hono<App>();
@@ -59,7 +59,7 @@ export async function session(c: C, u: Session, staff = false) {
     path: "/",
     maxAge: 86400,
   });
-  return c.json({ name: u.name, role: u.role, demo: demo(c) });
+  return c.json({ name: u.name, role: u.role, demo: demo(c), username: u.username, photoUrl: u.photoUrl });
 }
 export async function readSession(c: C, staff = false) {
   const t = getCookie(c, staff ? "bb_staff" : "bb_session");

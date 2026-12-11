@@ -11,7 +11,6 @@ import {
   SlidersHorizontal,
   Search,
   Activity,
-  MapPin,
   Plus,
   Minus,
   X,
@@ -49,7 +48,8 @@ import {
   type Food,
 } from "../shared/domain";
 const cats = ["Все", "Протеин", "Смузи", "Напитки", "Перекусы", "Еда"];
-export function Home({ name }: { name: string }) {
+export function Home({ name, username, photoUrl }: { name: string; username?: string; photoUrl?: string }) {
+  const [failedPhoto, setFailedPhoto] = useState<string>();
   const foods = useFoods().data ?? [],
     orders = useOrders().data ?? [],
     p = useProfile().data,
@@ -64,21 +64,20 @@ export function Home({ name }: { name: string }) {
         <div className="brand">
           <i>BB</i> SHOP<span>®</span>
         </div>
-        <Link className="location" to="/checkout">
-          <MapPin size={14} /> Рамус Молл
+        <Link className="profile-chip" to="/profile" aria-label={"Профиль: " + (username || name)}>
+          {photoUrl && failedPhoto !== photoUrl
+            ? <img src={photoUrl} width={30} height={30} alt="" referrerPolicy="no-referrer" onError={() => setFailedPhoto(photoUrl)} />
+            : <span className="profile-avatar" aria-hidden="true">{Array.from(name.trim())[0]?.toUpperCase() || "Г"}</span>}
+          <span className="profile-name">{username ? "@" + username : name}</span>
         </Link>
       </header>
-      <div className="greeting">
-        {name === "Гость" ? "Добро пожаловать в фитнес-бар" : "Привет, " + name}
-      </div>
       {active && (
-        <Link className="ticket" to={"/orders/" + active.id}>
+        <Link className="ticket active-order" to={"/orders/" + active.id}>
           <b>
             {numberLabel(active.num)} · {statuses[active.status]}
           </b>
-          <span>
-            ≈ {time(active.eta)} <ArrowUpRight />
-          </span>
+          <span className="active-order-time">{active.status === "ready" ? "Забрать" : `≈ ${time(active.eta)}`}</span>
+          <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
       )}
       <Link className="hero" to="/mix">

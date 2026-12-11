@@ -224,7 +224,7 @@ function App() {
               transition={{ duration: 0.18 }}
             >
               <Routes>
-                <Route index element={<Home name={u.name} />} />
+                <Route index element={<Home name={u.name} username={u.username} photoUrl={u.photoUrl} />} />
                 <Route path="menu" element={<Menu />} />
                 <Route path="menu/:slug" element={<Product />} />
                 <Route path="mix" element={<Mixer />} />

@@ -184,14 +184,15 @@ body,
 }
 .brand {
   font-family: Arial, sans-serif;
-  font-style: italic;
-  letter-spacing: -0.095em;
+  font-style: normal;
+  letter-spacing: -0.065em;
   font-size: 27px;
-  font-weight: 1000;
+  font-weight: 800;
   line-height: 1;
 }
 .brand i {
   color: var(--accent);
+  font-style: normal;
 }
 .brand span {
   font-size: 9px;
@@ -199,9 +200,17 @@ body,
   margin-left: 3px;
 }
 .homehead {
-  height: 42px;
+  min-height: 44px;
+  margin-bottom: 18px;
 }
-.location,
+.homehead .brand { flex-shrink: 0; }
+.profile-chip { display: flex; align-items: center; gap: 7px; padding: 5px 10px 5px 5px; background: var(--card); border-radius: 24px; min-height: 44px; min-width: 0; max-width: 52%; }
+.profile-chip img, .profile-avatar { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; object-fit: cover; }
+.profile-avatar { display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 700; }
+.profile-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.active-order > b { flex: 1; min-width: 0; font-size: 14px; }
+.active-order .active-order-time { flex: 0 0 auto; white-space: nowrap; font-size: 14px; font-variant-numeric: tabular-nums; }
+.active-order > svg { flex-shrink: 0; }
 .herotag,
 .herofoot,
 .darkbtn,
@@ -219,24 +228,9 @@ body,
   justify-content: center;
   gap: 7px;
 }
-.location,
 .herotag {
   font-size: 11px;
   letter-spacing: 0.01em;
-}
-.location {
-  height: 35px;
-  background: var(--card);
-  border-radius: 24px;
-  padding: 0 12px;
-}
-.location svg {
-  color: var(--accent);
-}
-.greeting {
-  font-size: 12px;
-  color: var(--muted);
-  margin: 8px 0 15px;
 }
 .hero {
   position: relative;
@@ -280,7 +274,7 @@ body,
   position: absolute;
   bottom: 0;
   left: 0;
-  padding: 9px 13px 2px 2px;
+  padding: 11px 16px 11px 20px;
   background: var(--bg);
   border-top-right-radius: 18px;
   font-size: 13px;
