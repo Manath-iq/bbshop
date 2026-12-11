@@ -332,20 +332,12 @@ function Detail({ f, foods }: { f: Food; foods: Food[] }) {
           Состав <ChevronDown size={14} />
         </button>
       </header>
-      <div
-        className={
-          "product-shot" + (f.id === "vanilla-pro" ? " portrait-shot" : "")
-        }
-      >
+      <div className="product-shot portrait-shot">
         <img
-          width={f.id === "vanilla-pro" ? 900 : 314}
-          height={f.id === "vanilla-pro" ? 1350 : 314}
+          width={900}
+          height={1350}
           fetchPriority="high"
-          src={
-            f.id === "vanilla-pro"
-              ? "/images/vanilla-detail.webp"
-              : picture(f.id)
-          }
+          src={picture(f.id === "vanilla-pro" ? "vanilla-detail" : f.id + "-detail")}
           alt={f.name}
         />
       </div>
