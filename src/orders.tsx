@@ -184,7 +184,7 @@ export function Basket({
     ]),
   ) as Macro;
   return (
-    <>
+    <div className={checkout ? "checkout-page" : undefined}>
       <Head
         title={checkout ? "Оформление" : "Корзина"}
         eyebrow="BB SHOP / САМОВЫВОЗ"
@@ -263,35 +263,17 @@ export function Basket({
           )}
         </>
       )}
-      <label>
-        Комментарий к заказу
-        <textarea
-          maxLength={300}
-          value={note}
-          onChange={(e) => {
-            setNote(e.target.value);
-            sessionStorage.setItem("bb-note", e.target.value);
-          }}
-          placeholder="Пожелание для бармена"
-        />
-      </label>
       {checkout && (
         <>
-          <div className="ticket">
-            <MapPin />
-            <div>
-              <b>Рамус Молл</b>
-              <small>BB SHOP</small>
-            </div>
-          </div>
-          <Section title="Когда забрать?" />
+          <section className="checkout-time" aria-labelledby="pickup-heading">
+          <h2 id="pickup-heading">Когда забрать?</h2>
           <Chips
             values={["Как можно скорее", "Ко времени"]}
             value={scheduled ? "Ко времени" : "Как можно скорее"}
             onChange={(s) => plan(s === "Ко времени")}
           />
           {scheduled && (
-            <div className="chips">
+            <div className="chips checkout-shortcuts">
               {[15, 30, 45].map((minutes) => {
                 const target = Date.now() + minutes * 60000,
                   slot = quote?.slots.find(
@@ -312,6 +294,7 @@ export function Basket({
                 value={requested ?? ""}
                 onChange={(e) => setTime(+e.target.value)}
               >
+                {!requested && <option value="" disabled>{q.isFetching ? "Проверяем доступное время…" : "Выберите время"}</option>}
                 {quote?.slots.map((t) => (
                   <option key={t} value={t}>
                     {dateKey(t) === dateKey() ? "Сегодня" : "Завтра"} ·{" "}
@@ -321,19 +304,20 @@ export function Basket({
               </select>
             </label>
           ) : (
-            !quote?.asap && (
-              <p>
-                Сейчас бар не успеет приготовить заказ. Выберите время
-                самовывоза.
+            quote && !quote.asap && (
+              <p className="checkout-hint">
+                Сейчас заказать сразу не получится. Выберите «Ко времени».
               </p>
             )
           )}
           {!!quote?.eta && (
-            <p>
+            <p className="checkout-hint">
               <Clock3 size={15} /> Ориентировочно {time(quote.early)}–
               {time(quote.eta)}. Бармен может уточнить время.
             </p>
           )}
+          {scheduled && quote && quote.slots.length === 0 && <p className="checkout-hint">Свободных слотов пока нет. Попробуйте позже.</p>}
+          </section>
           <label className="check">
             <input
               type="checkbox"
@@ -348,11 +332,6 @@ export function Basket({
             />
             Сообщить в Telegram о заказе
           </label>
-          <p className="muted">
-            {trial
-              ? "Пробный заказ. Оплата и выдача не предусмотрены."
-              : "Оплата при получении"}
-          </p>
         </>
       )}
       <div className="row section">
@@ -363,6 +342,20 @@ export function Basket({
           )}
         </b>
       </div>
+      {checkout && <p className="checkout-payment">{trial ? "Пробный заказ · без оплаты и выдачи" : "Оплата при получении"}</p>}
+      <label className={checkout ? "checkout-note" : undefined}>
+        Комментарий бармену <span className="muted">· необязательно</span>
+        <textarea
+          rows={2}
+          maxLength={300}
+          value={note}
+          onChange={(e) => {
+            setNote(e.target.value);
+            sessionStorage.setItem("bb-note", e.target.value);
+          }}
+          placeholder="Пожелания к заказу"
+        />
+      </label>
       {review && <p role="status">{review}</p>}
       {checkout ? (
         <Action
@@ -389,7 +382,7 @@ export function Basket({
           К оформлению <ArrowUpRight />
         </button>
       )}
-    </>
+    </div>
   );
 }
 export function OrderList({ demo }: { demo: boolean }) {

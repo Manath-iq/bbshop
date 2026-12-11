@@ -140,8 +140,17 @@ for (const width of [360, 390, 430])
     await page.getByRole("button", { name: "В корзину", exact: true }).click();
     await page.screenshot({ path: shots + "/" + width + "-cart-filled.png" });
     await page.getByText("К оформлению").click();
+    await expect(page.locator(".checkout-page .ticket")).toHaveCount(0);
+    await page.getByPlaceholder("Пожелания к заказу").fill("Пожелание для бармена");
+    const positions = await page.evaluate(() => ({
+      time: document.querySelector(".checkout-time")!.getBoundingClientRect().top,
+      note: document.querySelector(".checkout-note")!.getBoundingClientRect().top,
+      submit: document.querySelector(".checkout-page > .cta")!.getBoundingClientRect().top,
+    }));
+    expect(positions.time).toBeLessThan(positions.note);
+    expect(positions.note).toBeLessThan(positions.submit);
     await page.getByRole("button", { name: "Ко времени", exact: true }).click();
-    await page.getByRole("button", { name: "Подтвердить заказ" }).waitFor();
+    await expect(page.getByRole("button", { name: "Подтвердить заказ" })).toBeEnabled();
     await page.screenshot({ path: shots + "/" + width + "-checkout.png" });
     await page.getByText("Подтвердить заказ").click();
     await expect(page).toHaveURL(/orders\/.+/);

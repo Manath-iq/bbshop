@@ -999,6 +999,25 @@ footer {
 .tracking-actions { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .tracking-actions button { min-height: 44px; font-size: 12px; }
 .tracking-cancel { color: var(--muted); }
+.checkout-page > .pagehead { margin-bottom: 20px; }
+.checkout-page > .pagehead h1 { font-size: 30px; }
+.checkout-time { background: var(--card); padding: 16px; border-radius: 20px; }
+.checkout-time h2 { font-size: 18px; margin: 0 0 12px; }
+.checkout-time > .chips:first-of-type { display: grid; grid-template-columns: 1.4fr 1fr; gap: 5px; background: var(--bg); padding: 4px; border-radius: 25px; overflow: visible; }
+.checkout-time > .chips:first-of-type button { padding: 8px; min-height: 44px; font-size: 12px; }
+.checkout-time label { font-size: 12px; margin-top: 12px; }
+.checkout-time select { margin-bottom: 0; min-height: 46px; }
+.checkout-shortcuts:empty { display: none; }
+.checkout-hint { font-size: 12px; color: var(--muted); margin: 12px 0 0; line-height: 1.5; }
+.checkout-hint svg { vertical-align: middle; margin-right: 3px; }
+.checkout-page > .check { font-size: 13px; min-height: 44px; margin: 14px 0; }
+.checkout-page > .row.section { margin: 18px 0 3px; }
+.checkout-page > .row.section h2 { font-size: 20px; margin: 0; }
+.checkout-page > .row.section b { font-size: 22px; }
+.checkout-payment { font-size: 11px; color: var(--muted); margin: 0 0 18px; }
+.checkout-note { font-size: 12px; }
+.checkout-note textarea { min-height: 70px; resize: vertical; margin: 7px 0 8px; padding: 12px; font-size: 16px; }
+.checkout-page > .cta { margin-top: 6px; }
 @media (max-height: 750px) {
   .tracking { gap: 10px; }
   .tracking-app .minihead { margin-bottom: 8px; }
