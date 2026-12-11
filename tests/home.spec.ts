@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 for (const width of [360, 390, 430]) {
   test(`home identity, order time and hero label at ${width}px`, async ({ page }) => {

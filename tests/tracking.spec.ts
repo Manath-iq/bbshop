@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("compact tracking keeps long orders and terminal reasons accessible", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });

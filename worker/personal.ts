@@ -74,9 +74,25 @@ async function remove(c: C, kind: string) {
 app.get("/api/profile", async (c) =>
   c.json((await records(c, "profile"))[0] ?? null),
 );
-app.put("/api/profile", async (c) =>
-  write(c, "profile", "profile", await body(c, profileSchema)),
+app.get("/api/profile/onboarding", async (c) => {
+  const found = await sql(c,
+    "SELECT 1 FROM records WHERE uid=? AND kind IN ('profile','onboarding') LIMIT 1",
+    c.get("user").uid,
+  ).first();
+  return c.json({ dismissed: !!found });
+});
+app.post("/api/profile/onboarding/skip", (c) =>
+  write(c, "onboarding", "onboarding", { dismissed: true }),
 );
+app.put("/api/profile", async (c) => {
+  const profile = await body(c, profileSchema);
+  const uid = c.get("user").uid;
+  await c.env.DB.batch([
+    sql(c, "INSERT INTO records VALUES(?,?,?,?,?) ON CONFLICT(uid,kind,id) DO UPDATE SET data=excluded.data", uid, "profile", "profile", dateKey(), JSON.stringify(profile)),
+    sql(c, "INSERT INTO records VALUES(?,?,?,?,?) ON CONFLICT(uid,kind,id) DO UPDATE SET data=excluded.data", uid, "onboarding", "onboarding", dateKey(), '{"dismissed":true}'),
+  ]);
+  return c.json({ id: "profile" });
+});
 app.delete("/api/profile", async (c) => {
   await sql(
     c,

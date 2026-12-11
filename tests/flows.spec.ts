@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import { mkdirSync } from "node:fs";
 const shots = "test-results/mobile";
 test("customer, barista, notification, diary and repeat", async ({
@@ -111,6 +111,8 @@ test("profile, filters, keyboard-sized viewport and staff tablet", async ({
 }) => {
   await page.goto("/profile");
   await page.getByText("Настроить профиль").click();
+  for (let step = 0; step < 4; step++) await page.getByRole("button", { name: "Далее", exact: true }).click();
+  await page.getByText("Предпочтения и свои ориентиры").click();
   await page.getByLabel("Исключить ингредиенты и аллергены").fill("молоко");
   await page.setViewportSize({ width: 360, height: 470 });
   await page.getByText("Согласен сохранить профиль").click();

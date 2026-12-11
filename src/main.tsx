@@ -51,6 +51,7 @@ const OrderList = lazy(() =>
   import("./orders").then((m) => ({ default: m.OrderList })),
 );
 const Staff = lazy(() => import("./staff").then((m) => ({ default: m.Staff })));
+const FirstVisitProfile = lazy(() => import("./profile-wizard").then((m) => ({ default: m.FirstVisitProfile })));
 import "./style.css";
 class Boundary extends Component<{ children: ReactNode }, { error: string }> {
   state = { error: "" };
@@ -239,7 +240,7 @@ function App() {
                 <Route
                   path="profile"
                   element={
-                    <ProfilePage demo={u.demo} staff={u.role === "staff"} />
+                    <ProfilePage demo={u.demo} staff={u.role === "staff"} name={u.name} username={u.username} photoUrl={u.photoUrl} />
                   }
                 />
                 <Route path="nutrition" element={<Nutrition />} />
@@ -252,6 +253,7 @@ function App() {
             </motion.div>
           </Suspense>
         </Boundary>
+        {root && <Suspense fallback={null}><FirstVisitProfile demo={u.demo} /></Suspense>}
       </div>
       {!immersive && (
         <div className="dock">

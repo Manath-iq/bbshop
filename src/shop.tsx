@@ -37,6 +37,7 @@ import {
   Chips,
   picture,
   Empty,
+  UserAvatar,
 } from "./ui";
 import {
   rankFood,
@@ -49,7 +50,6 @@ import {
 } from "../shared/domain";
 const cats = ["Все", "Протеин", "Смузи", "Напитки", "Перекусы", "Еда"];
 export function Home({ name, username, photoUrl }: { name: string; username?: string; photoUrl?: string }) {
-  const [failedPhoto, setFailedPhoto] = useState<string>();
   const foods = useFoods().data ?? [],
     orders = useOrders().data ?? [],
     p = useProfile().data,
@@ -65,9 +65,7 @@ export function Home({ name, username, photoUrl }: { name: string; username?: st
           <i>BB</i> SHOP<span>®</span>
         </div>
         <Link className="profile-chip" to="/profile" aria-label={"Профиль: " + (username || name)}>
-          {photoUrl && failedPhoto !== photoUrl
-            ? <img src={photoUrl} width={30} height={30} alt="" referrerPolicy="no-referrer" onError={() => setFailedPhoto(photoUrl)} />
-            : <span className="profile-avatar" aria-hidden="true">{Array.from(name.trim())[0]?.toUpperCase() || "Г"}</span>}
+          <UserAvatar name={name} photoUrl={photoUrl} />
           <span className="profile-name">{username ? "@" + username : name}</span>
         </Link>
       </header>

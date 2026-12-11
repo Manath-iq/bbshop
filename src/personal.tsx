@@ -1,23 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  Activity,
-  ArrowUpRight,
-  BookOpen,
-  Droplet,
-  Plus,
-  UserRound,
-} from "lucide-react";
+import { Activity, ArrowUpRight, BookOpen, Droplet, Plus } from "lucide-react";
 import { motion } from "motion/react";
 import {
   dateKey,
-  goals,
   maintenance,
   rankFood,
   stages,
   types,
   type Macro,
-  type Profile,
 } from "../shared/domain";
 import {
   useCurrentWorkout,
@@ -27,7 +18,6 @@ import {
   api,
   refresh,
   useFoods,
-  useNotice,
   defaultWorkout,
 } from "./data";
 import {
@@ -40,7 +30,9 @@ import {
   macroKeys,
   macroNames,
   Empty,
+  UserAvatar,
 } from "./ui";
+import { ProfileWizard } from "./profile-wizard";
 export function WorkoutPage() {
   const w = useCurrentWorkout(),
     save = useWorkout((s) => s.save),
@@ -107,52 +99,67 @@ export function WorkoutPage() {
     </>
   );
 }
-const blank: Profile = {
-  adult: false,
-  consent: true,
-  formula: "",
-  activity: "1.2",
-  goal: goals[0],
-  exclude: "",
-  favorite: "",
-};
 export function ProfilePage({
   demo,
   staff,
+  name,
+  username,
+  photoUrl,
 }: {
   demo: boolean;
   staff: boolean;
+  name: string;
+  username?: string;
+  photoUrl?: string;
 }) {
   const data = useProfile(),
     profile = data.data,
     [edit, setEdit] = useState(false),
-    [del, setDel] = useState(false),
-    [p, set] = useState<Profile>(profile ?? blank),
-    [consent, agree] = useState(!!profile),
-    show = useNotice((s) => s.show);
+    [del, setDel] = useState(false);
   return (
     <>
       <Head title="Профиль" eyebrow="ЛИЧНЫЙ КАБИНЕТ" />
+      <div className="profile-identity">
+        <UserAvatar name={name} photoUrl={photoUrl} />
+        <div>
+          <h2>{name}</h2>
+          <p>{username ? "@" + username : "Твой профиль BB SHOP"}</p>
+        </div>
+      </div>
       <div className="profilecard">
-        <UserRound />
         <h2>{profile ? profile.goal : "Мои предпочтения"}</h2>
         <p>
           {profile
             ? "Настройки подбора и ориентиры питания"
-            : "Покупки доступны без анкеты."}
+            : "Несколько простых шагов — и меню станет ближе к твоим предпочтениям."}
         </p>
-        <button
-          className="darkbtn"
-          onClick={() => {
-            set(profile ?? blank);
-            agree(!!profile);
-            setEdit(true);
-          }}
-        >
+        <button className="darkbtn" onClick={() => setEdit(true)}>
           {profile ? "Редактировать" : "Настроить профиль"}{" "}
           <ArrowUpRight size={16} />
         </button>
       </div>
+      {profile && (
+        <div className="profile-facts">
+          <div>
+            <small>Рост</small>
+            <b>{profile.height ? `${profile.height} см` : "Не указан"}</b>
+          </div>
+          <div>
+            <small>Вес</small>
+            <b>{profile.weight ? `${profile.weight} кг` : "Не указан"}</b>
+          </div>
+          <div>
+            <small>Активность</small>
+            <b>
+              {
+                { "1.2": "Низкая", "1.5": "Умеренная", "1.7": "Высокая" }[
+                  profile.activity
+                ]
+              }
+            </b>
+          </div>
+        </div>
+      )}
       <Link className="panel linkrow" to="/nutrition">
         <BookOpen /> Дневник питания <ArrowUpRight />
       </Link>
@@ -169,137 +176,13 @@ export function ProfilePage({
           Удалить профиль и дневник
         </button>
       )}
-      <Sheet title="Настройки профиля" open={edit} close={() => setEdit(false)}>
-        {demo && <p>Для примерки профиля используйте вымышленные значения.</p>}
-        <label>
-          Цель
-          <select
-            value={p.goal}
-            onChange={(e) => set({ ...p, goal: e.target.value })}
-          >
-            {goals.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={p.adult}
-            onChange={(e) => set({ ...p, adult: e.target.checked })}
-          />
-          Мне есть 18 лет
-        </label>
-        <div className="two">
-          {(["age", "height", "weight"] as const).map((k, i) => (
-            <label key={k}>
-              {["Возраст, лет", "Рост, см", "Вес, кг"][i]}
-              <input
-                type="number"
-                value={p[k] ?? ""}
-                onChange={(e) =>
-                  set({
-                    ...p,
-                    [k]: e.target.value ? +e.target.value : undefined,
-                  })
-                }
-              />
-            </label>
-          ))}
-        </div>
-        <label>
-          Коэффициент для расчёта энергии
-          <select
-            value={p.formula}
-            onChange={(e) =>
-              set({ ...p, formula: e.target.value as Profile["formula"] })
-            }
-          >
-            <option value="">Не указывать</option>
-            <option value="+5">Мужской</option>
-            <option value="-161">Женский</option>
-          </select>
-        </label>
-        <label>
-          Общая активность
-          <select
-            value={p.activity}
-            onChange={(e) =>
-              set({ ...p, activity: e.target.value as Profile["activity"] })
-            }
-          >
-            {["Низкая", "Умеренная", "Высокая"].map((x, i) => (
-              <option value={["1.2", "1.5", "1.7"][i]} key={x}>
-                {x}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Любимая категория
-          <select
-            value={p.favorite}
-            onChange={(e) => set({ ...p, favorite: e.target.value })}
-          >
-            {["", "Протеин", "Смузи", "Напитки", "Перекусы", "Еда"].map((x) => (
-              <option key={x} value={x}>
-                {x || "Любая"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Исключить ингредиенты и аллергены
-          <input
-            placeholder="Например, молоко, кофе"
-            value={p.exclude}
-            onChange={(e) => set({ ...p, exclude: e.target.value })}
-          />
-        </label>
-        <h3>Свои дневные ориентиры</h3>
-        <div className="two">
-          {([...macroKeys, "water"] as const).map((k, i) => (
-            <label key={k}>
-              {[...macroNames, "Вода, мл"][i]}
-              <input
-                type="number"
-                value={p.targets?.[k] ?? ""}
-                onChange={(e) =>
-                  set({
-                    ...p,
-                    targets: {
-                      ...p.targets,
-                      [k]: e.target.value ? +e.target.value : undefined,
-                    },
-                  })
-                }
-              />
-            </label>
-          ))}
-        </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={consent}
-            onChange={(e) => agree(e.target.checked)}
-          />
-          Согласен сохранить профиль
-        </label>
-        <Action
-          disabled={!consent}
-          run={async () => {
-            await api("/profile", "PUT", p);
-            await refresh();
-            setEdit(false);
-            show("Профиль сохранён");
-          }}
-        >
-          Сохранить
-        </Action>
-        <button className="soft" onClick={() => setEdit(false)}>
-          Пропустить
-        </button>
-      </Sheet>
+      {edit && !data.isPending && (
+        <ProfileWizard
+          profile={profile}
+          demo={demo}
+          close={() => setEdit(false)}
+        />
+      )}
       <Sheet open={del} close={() => setDel(false)} title="Удалить данные?">
         <p>
           Будут удалены профиль, дневник питания и записи воды. История заказов
