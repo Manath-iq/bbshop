@@ -40,6 +40,7 @@ test("customer, barista, notification, diary and repeat", async ({
     await expect(staff.getByRole("dialog")).toHaveCount(0);
   }
   await page.reload();
+  await page.getByRole("button", { name: "Состав и дневник", exact: true }).click();
   await page.getByRole("button", { name: "Добавить в дневник" }).click();
   await page.goto("/nutrition");
   await expect(
@@ -144,7 +145,19 @@ for (const width of [360, 390, 430])
     await page.screenshot({ path: shots + "/" + width + "-checkout.png" });
     await page.getByText("Подтвердить заказ").click();
     await expect(page).toHaveURL(/orders\/.+/);
-    await page.getByText("Ход заказа").waitFor();
+    await page.getByRole("list", { name: "Ход заказа" }).waitFor();
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("--tg-top", "90px");
+      document.documentElement.style.setProperty("--tg-bottom", "20px");
+    });
+    const scroll = await page.locator(".screen").evaluate((screen) => ({ height: screen.clientHeight, content: screen.scrollHeight }));
+    expect(scroll.content).toBeLessThanOrEqual(scroll.height + 1);
+    await expect(page.getByRole("button", { name: "Отменить заказ", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Детали и история" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog").getByText("Состав заказа")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator("iframe")).toHaveCount(0);
     await page.screenshot({ path: shots + "/" + width + "-tracking.png" });
   });

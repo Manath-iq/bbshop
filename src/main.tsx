@@ -88,6 +88,7 @@ function App() {
   const initialNav = useRef(nav);
   const screen = useRef<HTMLDivElement>(null);
   const last = path.startsWith("/menu/"),
+    tracking = path.startsWith("/orders/"),
     root = path === "/",
     immersive = last || path === "/mix";
   useLayoutEffect(() => {
@@ -177,13 +178,15 @@ function App() {
   const showCartDock =
     cart.items.length > 0 &&
     !immersive &&
+    !tracking &&
     !["/cart", "/checkout", "/staff"].includes(path);
   return (
     <main
       className={
         "app " +
         (path.startsWith("/staff") ? "staffapp " : "") +
-        (immersive ? "immersive" : "")
+        (immersive ? "immersive" : "") +
+        (tracking ? " tracking-app" : "")
       }
     >
       <div ref={screen} className={"screen " + (showCartDock ? "hascart" : "")}>
@@ -231,7 +234,7 @@ function App() {
                   element={<Basket checkout trial={u.demo} />}
                 />
                 <Route path="orders" element={<OrderList demo={u.demo} />} />
-                <Route path="orders/:id" element={<Tracking />} />
+                <Route path="orders/:id" element={<Tracking demo={u.demo} />} />
                 <Route path="workout" element={<WorkoutPage />} />
                 <Route
                   path="profile"

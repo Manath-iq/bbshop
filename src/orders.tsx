@@ -439,45 +439,64 @@ export function OrderList({ demo }: { demo: boolean }) {
     </>
   );
 }
-export function Tracking() {
+export function Tracking({ demo = false }: { demo?: boolean }) {
   const id = useParams().id,
     o = useData<Details>("/orders/" + id, 6000).data,
     cart = useCart(),
     nav = useNavigate(),
     show = useNotice((s) => s.show),
     [cancel, set] = useState(false),
+    [details, setDetails] = useState(false),
     [portions, qty] = useState<Record<number, number>>({});
   if (!o) return null;
   const active = ["pending", "accepted", "preparing"].includes(o.status);
-  const sequence = ["pending", "accepted", "preparing", "ready", "completed"],
-    remaining =
-      active || o.status === "ready"
-        ? sequence.slice(sequence.indexOf(o.status) + 1)
-        : [];
+  const sequence = ["pending", "accepted", "preparing", "ready", "completed"];
+  const step = sequence.indexOf(o.status);
+  const day = dateKey(o.eta) === dateKey() ? "Сегодня" : dateKey(o.eta).split("-").reverse().join(".");
   return (
-    <>
-      <Head title={numberLabel(o.num)} eyebrow="НОМЕР ДЛЯ ВЫДАЧИ" />
-      <div className="profilecard">
-        <Clock3 />
-        <h2>{statuses[o.status]}</h2>
-        <p>
-          {o.status === "ready"
-            ? "Покажите номер сотруднику у стойки"
-            : active
-              ? Date.now() > o.eta
-                ? "Уточняем время готовности"
-                : "Примерно через " +
-                  Math.max(1, Math.ceil((o.eta - Date.now()) / 60000)) +
-                  " мин · " +
-                  time(o.early) +
-                  "–" +
-                  time(o.eta)
-              : o.reason}
-        </p>
-        {o.requested && <small>Самовывоз к {time(o.requested)}</small>}
+    <article className="tracking">
+      <header className="tracking-heading">
+        <div><small>Номер для выдачи</small><h1>{numberLabel(o.num)}</h1></div>
+        <span className="tracking-status" role="status">{statuses[o.status]}</span>
+      </header>
+      <ol className="order-progress" aria-label="Ход заказа">
+        {sequence.map((status, index) => (
+          <li key={status} className={index <= step ? "reached" : ""} aria-current={index === step ? "step" : undefined}>
+            <span className="order-progress-bar" aria-hidden="true" />
+            <span>{["Отправлен", "Принят", "Готовим", "Готов", "Выдан"][index]}</span>
+          </li>
+        ))}
+      </ol>
+      <div className={"tracking-pickup" + (o.status === "ready" ? " is-ready" : "")}>
+        <Clock3 size={20} aria-hidden="true" />
+        <div>
+          <strong>{o.status === "ready" ? "Покажите номер у стойки" : active ? Date.now() > o.eta ? "Уточняем время готовности" : `${day} · ${time(o.early)}–${time(o.eta)}` : statuses[o.status]}</strong>
+          <small>{active ? o.requested ? `Самовывоз к ${time(o.requested)} · время МСК` : "Ориентировочная готовность · МСК" : "BB SHOP · Рамус Молл"}</small>
+        </div>
       </div>
-      <Section title="Ход заказа" />
-      <div className="timeline">
+      {o.reason && <p className="tracking-reason">{o.reason}</p>}
+      <section className="tracking-items" aria-label="Состав заказа">
+        <div className="tracking-section-head"><h2>Ваш заказ</h2><button onClick={() => setDetails(true)}>Подробнее <ArrowUpRight size={14} /></button></div>
+        {o.items.slice(0, 3).map((item, index) => (
+          <div className="tracking-item" key={index}>
+            <img src={picture(item.id)} width={44} height={44} alt="" />
+            <div><b>{item.name} × {item.qty}</b><small>{item.size} {item.unit}</small></div>
+            <strong>{rub(item.price * item.qty)}</strong>
+          </div>
+        ))}
+        {o.items.length > 3 && <button className="tracking-more" onClick={() => setDetails(true)}>Ещё позиций: {o.items.length - 3} · показать все</button>}
+        <div className="tracking-total"><span>Итого</span><strong>{rub(o.total)}</strong></div>
+      </section>
+      <div className="tracking-location"><MapPin size={16} aria-hidden="true" /><span>BB SHOP · Рамус Молл<small>{demo ? "Пробный заказ · без оплаты и выдачи" : "Оплата при получении"}</small></span></div>
+      <div className="tracking-actions">
+        <button className="soft" onClick={() => setDetails(true)}>{o.status === "completed" ? "Состав и дневник" : "Детали и история"}</button>
+        {o.status === "pending" && <button className="tracking-cancel" onClick={() => set(true)}>Отменить заказ</button>}
+      </div>
+      <Sheet title="Детали заказа" open={details} close={() => setDetails(false)}>
+        <p>{numberLabel(o.num)} · {rub(o.total)}</p>
+        {o.note && <p>Комментарий: {o.note}</p>}
+        <h3>Ход заказа</h3>
+        <div className="timeline">
         {o.events.map((e, i) => (
           <div key={i}>
             <Check size={16} />
@@ -486,13 +505,6 @@ export function Tracking() {
               {e.reason && <small>{e.reason}</small>}
             </span>
             <small>{time(e.at)}</small>
-          </div>
-        ))}
-        {remaining.map((s) => (
-          <div className="upcoming" key={s}>
-            <Clock3 size={16} />
-            <span>{statuses[s]}</span>
-            <small>Впереди</small>
           </div>
         ))}
       </div>
@@ -543,7 +555,7 @@ export function Tracking() {
           )}
         </div>
       ))}
-      <p>{rub(o.total)} · оплата при получении</p>
+      <p>{rub(o.total)} · {demo ? "пробный заказ" : "оплата при получении"}</p>
       <Action
         run={async () => {
           const lines = o.items.map((x) => ({
@@ -566,11 +578,7 @@ export function Tracking() {
       >
         Повторить заказ
       </Action>
-      {o.status === "pending" && (
-        <button className="soft" onClick={() => set(true)}>
-          Отменить заказ
-        </button>
-      )}
+      </Sheet>
       <Sheet title="Отменить заказ?" open={cancel} close={() => set(false)}>
         <Action
           run={async () => {
@@ -585,6 +593,6 @@ export function Tracking() {
           Подтвердить отмену
         </Action>
       </Sheet>
-    </>
+    </article>
   );
 }
