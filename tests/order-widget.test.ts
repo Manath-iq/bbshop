@@ -39,6 +39,16 @@ it("keeps untrusted names out of executable preview markup", () => {
   expect(widgetCaption({ ...order, status: "ready" })).toContain("Покажите номер");
 });
 
+it("keeps the caption short without repeating products or the address", () => {
+  const caption = widgetCaption(order, true);
+  expect(caption).toContain("BB-042 · Готовим");
+  expect(caption).toContain("369 ₽");
+  expect(caption).toContain("Пробный заказ — без оплаты и выдачи.");
+  expect(caption).not.toContain("Chocolate Banana");
+  expect(caption).not.toContain("Рамус Молл");
+  expect(caption.length).toBeLessThan(160);
+});
+
 function environment(messageId: number | null = null) {
   const writes: unknown[][] = [];
   const sqlite = new DatabaseSync(":memory:");

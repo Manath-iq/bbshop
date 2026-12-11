@@ -20,16 +20,16 @@ export function widgetData(order: Order, demo = false) {
 
 export function widgetCaption(order: Order, demo = false) {
   const active = ["pending", "accepted", "preparing"].includes(order.status);
+  const pickupDate = new Intl.DateTimeFormat("ru", {
+    day: "numeric", month: "long", timeZone: "Europe/Moscow",
+  }).format(order.eta);
   return [
-    `BB SHOP · ${numberLabel(order.num)} · ${statuses[order.status]}`,
-    demo ? "Пробный заказ · без оплаты и выдачи" : "",
-    active ? `${dateKey(order.eta)} · ориентировочно ${time(order.early)}–${time(order.eta)} · МСК` : "",
+    `${numberLabel(order.num)} · ${statuses[order.status]}`,
+    active ? `${pickupDate}, ≈ ${time(order.early)}–${time(order.eta)} МСК` : "",
     order.status === "ready" ? "Покажите номер сотруднику у стойки." : "",
-    ...order.items.slice(0, 2).map((item) => `${Array.from(item.name).slice(0, 48).join("")} × ${item.qty}`),
-    order.items.length > 2 ? `Ещё позиций: ${order.items.length - 2}` : "",
     demo ? rub(order.total) : `${rub(order.total)} · оплата при получении`,
-    "Рамус Молл · BB SHOP",
     order.reason,
+    demo ? "\nПробный заказ — без оплаты и выдачи." : "",
   ].filter(Boolean).join("\n");
 }
 
