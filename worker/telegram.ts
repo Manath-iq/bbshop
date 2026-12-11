@@ -139,7 +139,7 @@ app.post("/api/telegram/webhook", async (c) => {
       chat_id: u.message.chat.id,
       text: demo(c)
         ? "Добро пожаловать в BB SHOP! Откройте меню или соберите свой коктейль в Mix Lab."
-        : "BB SHOP · Выберите блюда, оформите самовывоз и покажите номер заказа у стойки рядом с DDX.",
+        : "BB SHOP · Выберите блюда, оформите самовывоз и покажите номер заказа у стойки.",
       reply_markup: {
         inline_keyboard: [
           [
@@ -279,7 +279,7 @@ async function deliverNotifications(env: Env) {
           .join("\n") +
         "\n" +
         rub(n.total) +
-        (env.APP_MODE === "demo" ? " · без оплаты и выдачи\nРамус Молл, рядом с DDX\n" : " · при получении\nРамус Молл, рядом с DDX\n") +
+        (env.APP_MODE === "demo" ? " · без оплаты и выдачи\nРамус Молл\n" : " · при получении\nРамус Молл\n") +
         n.reason,
       reply_markup: {
         inline_keyboard: [

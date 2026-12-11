@@ -168,7 +168,7 @@ export function Basket({
           <h2>{checkout ? "BB SHOP · Рамус Молл" : "Корзина пока пуста"}</h2>
           <p>
             {checkout
-              ? "Рядом с DDX. Оплата при получении."
+              ? "Оплата при получении."
               : "Выберите напиток или соберите свой в Mix Lab."}
           </p>
           <Link className="cta" to="/menu">
@@ -281,7 +281,7 @@ export function Basket({
             <MapPin />
             <div>
               <b>Рамус Молл</b>
-              <small>BB SHOP · рядом с DDX</small>
+              <small>BB SHOP</small>
             </div>
           </div>
           <Section title="Когда забрать?" />

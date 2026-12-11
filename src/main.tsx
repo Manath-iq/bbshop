@@ -216,8 +216,8 @@ function App() {
             <motion.div
               className="route-page"
               key={path}
-              initial={{ opacity: 0.75, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0.75 }}
+              animate={{ opacity: 1 }}
               transition={{ duration: 0.18 }}
             >
               <Routes>

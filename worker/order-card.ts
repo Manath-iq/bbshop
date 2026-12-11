@@ -57,7 +57,7 @@ export function orderCardSvg(order: Order, demo: boolean) {
       <rect x="0" y="708" width="640" height="112" rx="30" fill="#232620"/>
       <rect x="0" y="770" width="640" height="50" fill="#232620"/>
       ${text(40, 756, 23, "#f3f4eb", "Рамус Молл")}
-      ${text(40, 790, 18, "#acb0a4", "BB SHOP · рядом с DDX")}
+      ${text(40, 790, 18, "#acb0a4", "BB SHOP")}
     </g>
   </svg>`;
 }

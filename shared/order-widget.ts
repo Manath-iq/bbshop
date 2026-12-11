@@ -28,7 +28,7 @@ export function widgetCaption(order: Order, demo = false) {
     ...order.items.slice(0, 2).map((item) => `${Array.from(item.name).slice(0, 48).join("")} × ${item.qty}`),
     order.items.length > 2 ? `Ещё позиций: ${order.items.length - 2}` : "",
     demo ? rub(order.total) : `${rub(order.total)} · оплата при получении`,
-    "Рамус Молл · рядом с DDX",
+    "Рамус Молл · BB SHOP",
     order.reason,
   ].filter(Boolean).join("\n");
 }
@@ -71,7 +71,7 @@ body { margin: 0; padding: 0; font: 14px/1.35 system-ui,sans-serif; background: 
 <div class="estimate" id="estimate"><span class="muted" id="hint">Статус заказа</span><strong id="value">Данные недоступны</strong></div>
 <div class="items" id="items"></div>
 <div class="total"><span class="muted" id="payment">При получении</span><strong id="total"></strong></div>
-</div><footer class="footer">Рамус Молл<small>BB SHOP · рядом с DDX</small></footer></main>
+</div><footer class="footer">Рамус Молл<small>BB SHOP</small></footer></main>
 <script>
 const widget = window.TelegramWidget;
 const stages = ['pending','accepted','preparing','ready','completed'];

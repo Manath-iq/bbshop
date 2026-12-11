@@ -20,7 +20,6 @@ import {
   Leaf,
   Clock3,
 } from "lucide-react";
-import { motion } from "motion/react";
 import {
   ingredientText,
   useFoods,
@@ -341,8 +340,10 @@ function Detail({ f, foods }: { f: Food; foods: Food[] }) {
           "product-shot" + (f.id === "vanilla-pro" ? " portrait-shot" : "")
         }
       >
-        <motion.img
-          layoutId={"photo-" + f.id}
+        <img
+          width={f.id === "vanilla-pro" ? 900 : 314}
+          height={f.id === "vanilla-pro" ? 1350 : 314}
+          fetchPriority="high"
           src={
             f.id === "vanilla-pro"
               ? "/images/vanilla-detail.webp"

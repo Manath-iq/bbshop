@@ -182,8 +182,9 @@ export function Card({ f, reason }: { f: Food; reason?: string }) {
   return (
     <article className="foodcard">
       <Link to={"/menu/" + f.id}>
-        <motion.img
-          layoutId={"photo-" + f.id}
+        <img
+          width={314}
+          height={314}
           src={picture(f.id)}
           alt={f.name}
           loading="lazy"
