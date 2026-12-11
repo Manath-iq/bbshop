@@ -174,3 +174,42 @@ it("links only signed Telegram identities and reuses their isolated demo catalog
   expect((await authenticate(initData(222222222))).status).toBe(200);
   expect(sqlite.prepare("SELECT count(DISTINCT uid) AS count FROM telegram_recipients").get()?.count).toBe(2);
 });
+
+it("serves avatar bytes for the authenticated recipient without exposing the bot token", async () => {
+  const { env, sqlite } = environment();
+  env.APP_MODE = "demo";
+  sqlite.prepare("INSERT INTO telegram_recipients VALUES('123','726186585')").run();
+  const app = new Hono<App>();
+  app.use("*", async (c, next) => {
+    c.set("user", { uid: "123", scope: "demo-scope", role: "client", name: "Тест" });
+    await next();
+  });
+  app.route("/", telegram);
+  const fetcher = vi.fn()
+    .mockResolvedValueOnce(Response.json({ ok: true, result: { photos: [[{ width: 160, file_id: "photo" }]] } }))
+    .mockResolvedValueOnce(Response.json({ ok: true, result: { file_path: "photos/file_1.jpg" } }))
+    .mockResolvedValueOnce(new Response(new Uint8Array([255, 216, 255]), { headers: { "Content-Type": "image/jpeg" } }));
+  vi.stubGlobal("fetch", fetcher);
+  const response = await app.request("https://example.test/api/me/avatar?user_id=999", {}, env);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("Content-Type")).toBe("image/jpeg");
+  expect(response.headers.get("Cache-Control")).toContain("no-store");
+  expect(JSON.parse(fetcher.mock.calls[0][1].body).user_id).toBe("726186585");
+  expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([255, 216, 255]);
+  expect(response.headers.get("Location")).toBeNull();
+});
+
+it("does not fetch an avatar for an anonymous demo session", async () => {
+  const { env } = environment();
+  env.APP_MODE = "demo";
+  const app = new Hono<App>();
+  app.use("*", async (c, next) => {
+    c.set("user", { uid: "anonymous", scope: "anonymous", role: "client", name: "Гость" });
+    await next();
+  });
+  app.route("/", telegram);
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  expect((await app.request("https://example.test/api/me/avatar", {}, env)).status).toBe(404);
+  expect(fetcher).not.toHaveBeenCalled();
+});

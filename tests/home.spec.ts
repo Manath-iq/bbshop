@@ -1,5 +1,20 @@
 import { expect, test } from "./fixtures";
 
+test("failed Telegram photo URL falls back to authenticated image in header and profile", async ({ page }) => {
+  await page.route("**/api/auth/demo", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), name: "Максим", photoUrl: "https://example.test/expired.jpg" } });
+  });
+  await page.route("https://example.test/expired.jpg", (route) => route.abort());
+  await page.route("**/api/me/avatar", (route) => route.fulfill({ path: "public/images/vanilla-pro.webp", contentType: "image/webp" }));
+  await page.goto("/");
+  await expect(page.locator(".profile-chip img")).toHaveAttribute("src", "/api/me/avatar");
+  await expect.poll(() => page.locator(".profile-chip img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await page.getByRole("link", { name: "Профиль: Максим" }).click();
+  await expect(page.locator(".profile-identity img")).toHaveAttribute("src", "/api/me/avatar");
+  await expect.poll(() => page.locator(".profile-identity img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+});
+
 for (const width of [360, 390, 430]) {
   test(`home identity, order time and hero label at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });

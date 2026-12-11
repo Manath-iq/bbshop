@@ -152,9 +152,11 @@ export function Section({ title, to }: { title: string; to?: string }) {
   );
 }
 export function UserAvatar({ name, photoUrl }: { name: string; photoUrl?: string }) {
-  const [failedPhoto, setFailedPhoto] = useState<string>();
-  return photoUrl && failedPhoto !== photoUrl
-    ? <img className="user-avatar" src={photoUrl} width={30} height={30} alt="" referrerPolicy="no-referrer" onError={() => setFailedPhoto(photoUrl)} />
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
+  const sources = photoUrl ? [photoUrl, "/api/me/avatar"] : [];
+  const source = sources.find((url) => !failedPhotos.includes(url));
+  return source
+    ? <img className="user-avatar" src={source} width={30} height={30} alt="" referrerPolicy="no-referrer" onError={() => setFailedPhotos((failed) => [...failed, source])} />
     : <span className="profile-avatar user-avatar" aria-hidden="true">{Array.from(name.trim())[0]?.toUpperCase() || "Г"}</span>;
 }
 export function Chips({

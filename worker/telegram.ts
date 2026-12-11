@@ -78,7 +78,7 @@ app.post("/api/auth/telegram", async (c) => {
     const recipient = await sql(c, "SELECT uid FROM telegram_recipients WHERE telegram_id=?", String(u.id)).first<{ uid: string }>();
     if (!recipient) return fail(409, "Откройте приложение заново в Telegram");
     await sql(c, "INSERT OR IGNORE INTO catalog SELECT ?,kind,id,rank,data FROM catalog WHERE scope='seed'", recipient.uid).run();
-    return session(c, { uid: recipient.uid, scope: recipient.uid, name: [u.first_name, u.last_name].filter(Boolean).join(" "), role: "client", username: u.username, photoUrl: u.photo_url });
+    return session(c, { uid: recipient.uid, scope: recipient.uid, name: [u.first_name, u.last_name].filter(Boolean).join(" "), role: "client", username: u.username, photoUrl: u.photo_url || "/api/me/avatar" });
   }
   return session(c, {
     uid: String(u.id),
@@ -90,8 +90,42 @@ app.post("/api/auth/telegram", async (c) => {
       : "client",
     name: [u.first_name, u.last_name].filter(Boolean).join(" "),
     username: u.username,
-    photoUrl: u.photo_url,
+    photoUrl: u.photo_url || "/api/me/avatar",
   });
+});
+app.get("/api/me/avatar", async (c) => {
+  if (!c.env.TELEGRAM_BOT_TOKEN) return c.body(null, 404);
+  const user = c.get("user");
+  const recipient = demo(c)
+    ? await sql(c, "SELECT telegram_id FROM telegram_recipients WHERE uid=?", user.uid).first<{ telegram_id: string }>()
+    : { telegram_id: user.uid };
+  if (!recipient) return c.body(null, 404);
+  try {
+    const root = "https://api.telegram.org/bot" + c.env.TELEGRAM_BOT_TOKEN;
+    const photosResponse = await fetch(root + "/getUserProfilePhotos", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: recipient.telegram_id, limit: 1 }),
+      signal: AbortSignal.timeout(5000),
+    });
+    const photos = await photosResponse.json() as { ok: boolean; result?: { photos: { file_id: string; width: number }[][] } };
+    const sizes = photos.result?.photos[0];
+    const photo = sizes?.find((size) => size.width >= 160) ?? sizes?.[0];
+    if (!photos.ok || !photo) return c.body(null, 404);
+    const fileResponse = await fetch(root + "/getFile", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ file_id: photo.file_id }), signal: AbortSignal.timeout(5000),
+    });
+    const file = await fileResponse.json() as { ok: boolean; result?: { file_path: string } };
+    const path = file.result?.file_path;
+    if (!file.ok || !path || !/^[\w/-]+\.[a-zA-Z0-9]+$/.test(path) || path.includes("..")) return c.body(null, 404);
+    const image = await fetch("https://api.telegram.org/file/bot" + c.env.TELEGRAM_BOT_TOKEN + "/" + path, { signal: AbortSignal.timeout(5000), redirect: "error" });
+    if (!image.ok) return c.body(null, 502);
+    // Keep bot-token file URLs on the server; stream only the image to its owner.
+    return new Response(image.body, { headers: {
+      "Content-Type": "image/jpeg", "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+    } });
+  } catch { return c.body(null, 502); }
 });
 async function bot(env: Env, payload: object, method = "sendMessage") {
   const r = await fetch(
