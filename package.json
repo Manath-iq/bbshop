@@ -16,6 +16,7 @@
     "deploy:demo": "BB_DEMO_BUILD=1 npm run build && wrangler deploy --config dist/bbshop/wrangler.json"
   },
   "dependencies": {
+    "@cf-wasm/resvg": "^0.4.0",
     "@tanstack/react-query": "^5.108.7",
     "hono": "^5.0.1",
     "lucide-react": "^1.89.0",

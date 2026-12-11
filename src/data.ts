@@ -94,9 +94,9 @@ function authenticate() {
           document.head.appendChild(s);
         });
       }
-      return demo
-        ? api<User>("/auth/demo", "POST", {})
-        : api<User>("/auth/telegram", "POST", { initData: tg()?.initData });
+      if (tg()?.initData || !demo)
+        return api<User>("/auth/telegram", "POST", { initData: tg()?.initData });
+      return api<User>("/auth/demo", "POST", {});
     })().finally(() => {
       auth = undefined;
     });

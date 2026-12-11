@@ -187,6 +187,8 @@ app.use("/api/*", async (c, next) => {
     const u =
       (staff && demo(c) ? await readSession(c, true) : await readSession(c)) ||
       fail(401, "Войдите в приложение");
+    if (staff && demo(c) && u.uid !== (await readSession(c))?.uid)
+      fail(401, "Откройте панель сотрудника заново");
     if (staff && u.role !== "staff") fail(403, "Требуются права сотрудника");
     c.set("user", u);
   }

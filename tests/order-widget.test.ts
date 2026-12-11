@@ -1,10 +1,13 @@
 import { deflateSync } from "node:zlib";
 import { readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { createHmac } from "node:crypto";
+import { Hono } from "hono";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { orderWidgetHtml, widgetCaption, widgetData, widgetPreview } from "../shared/order-widget";
 import { type Order, type Snapshot } from "../shared/domain";
-import { deliverWidgets } from "../worker/telegram";
+import { deliverWidgets, telegram } from "../worker/telegram";
+import { handleError, type App } from "../worker/base";
 import { type Env } from "../worker/base";
 
 const order: Order = {
@@ -40,7 +43,7 @@ function environment(messageId: number | null = null) {
   const writes: unknown[][] = [];
   const sqlite = new DatabaseSync(":memory:");
   onTestFinished(() => sqlite.close());
-  for (const migration of ["0001.sql", "0002_order_widgets.sql"])
+  for (const migration of ["0001.sql", "0002_order_widgets.sql", "0003_demo_telegram.sql"])
     sqlite.exec(readFileSync("migrations/" + migration, "utf8"));
   sqlite.prepare(`INSERT INTO orders(id,scope,uid,day,num,status,version,start,early,eta,total,items,reason,notify)
     VALUES(?, 'live', '123', '2026-12-11', ?, ?, ?, ?, ?, ?, ?, ?, '', 1)`)
@@ -65,8 +68,8 @@ it("creates the widget once and stores its Telegram message id", async () => {
   const fetcher = vi.fn().mockResolvedValue(Response.json({ ok: true, result: { message_id: 77 } }));
   vi.stubGlobal("fetch", fetcher);
   await deliverWidgets(env);
-  expect(fetcher.mock.calls[0][0]).toMatch(/\/sendWidget$/);
-  expect(JSON.parse(fetcher.mock.calls[0][1].body).chat_data).toBe(widgetData(order));
+  expect(fetcher.mock.calls[0][0]).toMatch(/\/sendPhoto$/);
+  expect(fetcher.mock.calls[0][1].body.get("caption")).toBe(widgetCaption(order));
   expect(writes[0].slice(0, 5)).toEqual([77, 1, 3, 3, "sent"]);
 });
 
@@ -77,6 +80,17 @@ it("edits existing data and caption, treating identical content as delivered", a
   await deliverWidgets(env);
   expect(fetcher.mock.calls.map((call) => call[0].split("/").at(-1))).toEqual(["editMessageWidgetData", "editMessageCaption"]);
   expect(writes[0][4]).toBe("sent");
+});
+
+it("edits the existing photo instead of sending a second message", async () => {
+  const { env, sqlite } = environment(77);
+  sqlite.prepare("UPDATE order_widgets SET message_kind='photo'").run();
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ ok: true, result: { message_id: 77 } }));
+  vi.stubGlobal("fetch", fetcher);
+  await deliverWidgets(env);
+  expect(fetcher.mock.calls[0][0]).toMatch(/\/editMessageMedia$/);
+  expect(fetcher.mock.calls[0][1].body.get("message_id")).toBe("77");
+  expect(sqlite.prepare("SELECT message_kind,message_id FROM order_widgets").get()).toMatchObject({ message_kind: "photo", message_id: 77 });
 });
 
 it("retries flood limits and keeps demo isolated", async () => {
@@ -100,4 +114,51 @@ it("keeps a concurrent status update queued and preserves the message id", async
   expect(sqlite.prepare("SELECT state,delivered_version,message_id,lease FROM order_widgets").get()).toMatchObject({
     state: "queued", delivered_version: 3, message_id: 77, lease: null,
   });
+});
+
+it("sends demo widgets only to the verified recipient, never to the demo uid", async () => {
+  const { env, sqlite } = environment();
+  sqlite.prepare("UPDATE orders SET scope='demo-scope' WHERE id=?").run(order.id);
+  sqlite.prepare("INSERT INTO telegram_recipients VALUES('123','726186585')").run();
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ ok: true, result: { message_id: 88 } }));
+  vi.stubGlobal("fetch", fetcher);
+  await deliverWidgets({ ...env, APP_MODE: "demo" });
+  const payload = fetcher.mock.calls[0][1].body as FormData;
+  expect(payload.get("chat_id")).toBe("726186585");
+  expect(payload.get("caption")).toContain("Пробный заказ");
+});
+
+it("does not send anonymous browser demo orders", async () => {
+  const { env, sqlite } = environment();
+  sqlite.prepare("UPDATE orders SET scope='anonymous' WHERE id=?").run(order.id);
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  await deliverWidgets({ ...env, APP_MODE: "demo" });
+  expect(fetcher).not.toHaveBeenCalled();
+});
+
+it("links only signed Telegram identities and reuses their isolated demo catalog", async () => {
+  const { env, sqlite } = environment();
+  env.APP_MODE = "demo";
+  sqlite.prepare("INSERT INTO catalog VALUES('seed','products','water',0,'{}')").run();
+  const app = new Hono<App>();
+  app.onError(handleError);
+  app.route("/", telegram);
+  function initData(id: number) {
+    const params = new URLSearchParams({ auth_date: String(Math.floor(Date.now() / 1000)), user: JSON.stringify({ id, first_name: "Тест" }) });
+    params.sort();
+    const key = createHmac("sha256", "WebAppData").update("test").digest();
+    params.set("hash", createHmac("sha256", key).update([...params].map(([k,v]) => `${k}=${v}`).join("\n")).digest("hex"));
+    return params.toString();
+  }
+  const authenticate = (raw: string) => app.request("https://example.test/api/auth/telegram", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData: raw }),
+  }, env);
+  expect((await authenticate(initData(726186585))).status).toBe(200);
+  expect((await authenticate(initData(726186585))).status).toBe(200);
+  expect(sqlite.prepare("SELECT count(*) AS count FROM telegram_recipients").get()?.count).toBe(1);
+  expect(sqlite.prepare("SELECT count(*) AS count FROM catalog WHERE scope<>'seed'").get()?.count).toBe(1);
+  expect((await authenticate(initData(726186585).replace("726186585", "111111111"))).status).toBe(401);
+  expect((await authenticate(initData(222222222))).status).toBe(200);
+  expect(sqlite.prepare("SELECT count(DISTINCT uid) AS count FROM telegram_recipients").get()?.count).toBe(2);
 });

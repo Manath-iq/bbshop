@@ -1,18 +1,4 @@
 @import "tailwindcss";
-.widget-preview {
-  margin-bottom: 20px;
-}
-.widget-preview summary {
-  min-height: 44px;
-  padding: 12px 0;
-  color: var(--lime);
-  cursor: pointer;
-}
-.widget-preview iframe {
-  display: block;
-  max-width: 390px;
-  margin: 12px auto;
-}
 :root {
   color-scheme: dark;
   --bg: #141613;

@@ -19,8 +19,7 @@ test("customer, barista, notification, diary and repeat", async ({
   await expect(page).toHaveURL(/orders\/.+/);
   await page.reload();
   await expect(page.getByText("Chocolate Banana × 2")).toBeVisible();
-  await page.locator(".widget-preview summary").click();
-  await expect(page.frameLocator(".widget-preview iframe").locator("#status")).toHaveText("Ждём подтверждения");
+  await expect(page.locator("iframe")).toHaveCount(0);
   const staff = await context.newPage();
   await staff.goto("/staff");
   await staff
@@ -39,16 +38,6 @@ test("customer, barista, notification, diary and repeat", async ({
       .getByRole("button", { name: "Подтвердить", exact: true })
       .click();
     await expect(staff.getByRole("dialog")).toHaveCount(0);
-    await page.reload();
-    await page.locator(".widget-preview summary").click();
-    const widgetStatus: Record<string, string> = {
-      "Принять": "Заказ принят", "Начать готовить": "Готовим ваш заказ",
-      "Готово": "Можно забирать!", "Выдать": "Заказ выдан",
-    };
-    await expect(page.frameLocator(".widget-preview iframe").locator("#status")).toHaveText(widgetStatus[act]);
-    if (act === "Готово") {
-      await page.locator(".widget-preview iframe").screenshot({ path: shots + "/widget-ready.png" });
-    }
   }
   await page.reload();
   await page.getByRole("button", { name: "Добавить в дневник" }).click();
@@ -156,14 +145,6 @@ for (const width of [360, 390, 430])
     await page.getByText("Подтвердить заказ").click();
     await expect(page).toHaveURL(/orders\/.+/);
     await page.getByText("Ход заказа").waitFor();
-    await page.locator(".widget-preview summary").click();
-    const widget = page.frameLocator(".widget-preview iframe");
-    await expect(widget.locator("#number")).toContainText("BB-");
-    const dimensions = await widget.locator("body").evaluate((body) => ({
-      width: body.scrollWidth, viewport: window.innerWidth, height: body.scrollHeight,
-    }));
-    expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewport);
-    expect(dimensions.height).toBeLessThanOrEqual(510);
-    await page.locator(".widget-preview iframe").screenshot({ path: shots + "/" + width + "-widget.png" });
+    await expect(page.locator("iframe")).toHaveCount(0);
     await page.screenshot({ path: shots + "/" + width + "-tracking.png" });
   });

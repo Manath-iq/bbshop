@@ -1,7 +1,8 @@
 import { Hono } from "hono";
-import { type App, body, sql, session, demo, fail, order, type Env } from "./base";
+import { type App, body, sql, session, readSession, demo, fail, order, type Env } from "./base";
 import { statuses, numberLabel, rub, type Snapshot } from "../shared/domain";
-import { orderWidgetHtml, widgetCaption, widgetData } from "../shared/order-widget";
+import { widgetCaption, widgetData } from "../shared/order-widget";
+import { renderOrderCard } from "./order-card";
 import { z } from "zod";
 export const telegram = new Hono<App>();
 const app = telegram;
@@ -52,7 +53,7 @@ export async function verifyInit(raw: string, token: string, now = Date.now()) {
   }
 }
 app.post("/api/auth/telegram", async (c) => {
-  if (demo(c) || !c.env.TELEGRAM_BOT_TOKEN)
+  if (!c.env.TELEGRAM_BOT_TOKEN)
     return fail(403, "Telegram не подключён");
   const { initData } = await body(
       c,
@@ -60,6 +61,20 @@ app.post("/api/auth/telegram", async (c) => {
     ),
     u = await verifyInit(initData, c.env.TELEGRAM_BOT_TOKEN);
   if (!u) return fail(401, "Откройте приложение заново в Telegram");
+  if (demo(c)) {
+    const current = await readSession(c);
+    const currentRecipient = current
+      ? await sql(c, "SELECT telegram_id FROM telegram_recipients WHERE uid=?", current.uid).first()
+      : null;
+    // Keep an existing anonymous demo's orders when linking it for the first time.
+    // Never reassign a demo already owned by another Telegram account.
+    const candidate = current && !currentRecipient ? current.uid : crypto.randomUUID();
+    await sql(c, "INSERT OR IGNORE INTO telegram_recipients(uid,telegram_id) VALUES(?,?)", candidate, String(u.id)).run();
+    const recipient = await sql(c, "SELECT uid FROM telegram_recipients WHERE telegram_id=?", String(u.id)).first<{ uid: string }>();
+    if (!recipient) return fail(409, "Откройте приложение заново в Telegram");
+    await sql(c, "INSERT OR IGNORE INTO catalog SELECT ?,kind,id,rank,data FROM catalog WHERE scope='seed'", recipient.uid).run();
+    return session(c, { uid: recipient.uid, scope: recipient.uid, name: u.first_name, role: "client" });
+  }
   return session(c, {
     uid: String(u.id),
     scope: "live",
@@ -76,8 +91,8 @@ async function bot(env: Env, payload: object, method = "sendMessage") {
     "https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/" + method,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      headers: payload instanceof FormData ? undefined : { "Content-Type": "application/json" },
+      body: payload instanceof FormData ? payload : JSON.stringify(payload),
       signal: AbortSignal.timeout(8000),
     },
   );
@@ -148,10 +163,10 @@ app.post("/api/telegram/webhook", async (c) => {
   return c.json({ ok: true });
 });
 export async function deliverWidgets(env: Env) {
-  if (env.APP_MODE === "demo" || !env.TELEGRAM_BOT_TOKEN) return;
+  if (!env.TELEGRAM_BOT_TOKEN) return;
   const rows = (await env.DB.prepare(
-    "SELECT w.oid FROM order_widgets w JOIN orders o ON o.id=w.oid WHERE w.state='queued' AND w.next<=? AND w.lease_until<? AND o.scope='live' AND o.notify=1 ORDER BY w.next LIMIT 3",
-  ).bind(Date.now(), Date.now()).all<{ oid: string }>()).results;
+    "SELECT w.oid FROM order_widgets w JOIN orders o ON o.id=w.oid LEFT JOIN telegram_recipients r ON r.uid=o.uid WHERE w.state='queued' AND w.next<=? AND w.lease_until<? AND o.notify=1 AND ((?='demo' AND o.scope<>'live' AND r.telegram_id IS NOT NULL) OR (?<>'demo' AND o.scope='live')) ORDER BY w.next LIMIT 3",
+  ).bind(Date.now(), Date.now(), env.APP_MODE ?? "", env.APP_MODE ?? "").all<{ oid: string }>()).results;
   await Promise.all(rows.map(async ({ oid }) => {
     const lease = crypto.randomUUID();
     const locked = await env.DB.prepare(
@@ -159,36 +174,45 @@ export async function deliverWidgets(env: Env) {
     ).bind(lease, Date.now() + 120000, oid, Date.now()).run();
     if (!locked.meta.changes) return;
     const row = await env.DB.prepare(
-      "SELECT o.*,w.message_id,w.attempts FROM orders o JOIN order_widgets w ON w.oid=o.id WHERE o.id=?",
+      "SELECT o.*,w.message_id,w.message_kind,w.attempts,COALESCE(r.telegram_id,o.uid) AS chat_id FROM orders o JOIN order_widgets w ON w.oid=o.id LEFT JOIN telegram_recipients r ON r.uid=o.uid WHERE o.id=?",
     ).bind(oid).first();
     if (!row) return;
     const current = order(row);
     let messageId = row.message_id as number | null;
-    const caption = widgetCaption(current);
+    const isDemo = env.APP_MODE === "demo";
+    const caption = widgetCaption(current, isDemo);
     let result;
     try {
-      if (messageId) {
+      if (messageId && row.message_kind === "widget") {
         result = await bot(env, {
-          chat_id: row.uid, message_id: messageId, chat_data: widgetData(current),
+          chat_id: row.chat_id, message_id: messageId, chat_data: widgetData(current, isDemo),
         }, "editMessageWidgetData");
         if (result.description?.includes("message is not modified")) result.ok = true;
         if (result.ok) {
-          result = await bot(env, { chat_id: row.uid, message_id: messageId, caption }, "editMessageCaption");
+          result = await bot(env, { chat_id: row.chat_id, message_id: messageId, caption }, "editMessageCaption");
           if (result.description?.includes("message is not modified")) result.ok = true;
         }
       } else {
-        result = await bot(env, {
-          chat_id: row.uid,
-          html: orderWidgetHtml,
-          chat_data: widgetData(current),
-          caption,
-          reply_markup: { inline_keyboard: [[{
-            text: "Открыть заказ",
-            url: "https://t.me/" + env.BOT_USERNAME + "?startapp=order_" + oid,
-          }]] },
-        }, "sendWidget");
-        messageId = result.result?.message_id ?? null;
-        if (result.ok && !messageId) result = { ok: false, error_code: 503 };
+        const image = await renderOrderCard(current, isDemo);
+        const payload = new FormData();
+        payload.set("chat_id", String(row.chat_id));
+        payload.set("reply_markup", JSON.stringify({ inline_keyboard: [[{
+          text: "Открыть заказ",
+          url: "https://t.me/" + env.BOT_USERNAME + "?startapp=order_" + oid,
+        }]] }));
+        payload.set("card", new Blob([new Uint8Array(image)], { type: "image/png" }), "order.png");
+        if (messageId) {
+          payload.set("message_id", String(messageId));
+          payload.set("media", JSON.stringify({ type: "photo", media: "attach://card", caption }));
+          result = await bot(env, payload, "editMessageMedia");
+          if (result.description?.includes("message is not modified")) result.ok = true;
+        } else {
+          payload.set("photo", "attach://card");
+          payload.set("caption", caption);
+          result = await bot(env, payload, "sendPhoto");
+          messageId = result.result?.message_id ?? null;
+          if (result.ok && !messageId) result = { ok: false, error_code: 503 };
+        }
       }
     } catch {
       result = { ok: false, error_code: 503 };
@@ -201,9 +225,10 @@ export async function deliverWidgets(env: Env) {
       delivered_version=CASE WHEN ? THEN ? ELSE delivered_version END,
       state=CASE WHEN (SELECT version FROM orders WHERE id=order_widgets.oid)>? THEN 'queued' ELSE ? END,
       attempts=CASE WHEN (SELECT version FROM orders WHERE id=order_widgets.oid)>? THEN 0 ELSE ? END,
-      next=?,lease=NULL,lease_until=0 WHERE oid=? AND lease=?`)
+      next=?,message_kind=CASE WHEN ? THEN 'photo' ELSE message_kind END,
+      lease=NULL,lease_until=0 WHERE oid=? AND lease=?`)
       .bind(messageId, +result.ok, current.version, current.version, state,
-        current.version, attempts, result.ok ? 0 : Date.now() + 1000 * (result.parameters?.retry_after ?? 2 ** (attempts + 2)), oid, lease).run();
+        current.version, attempts, result.ok ? 0 : Date.now() + 1000 * (result.parameters?.retry_after ?? 2 ** (attempts + 2)), +(messageId != null && (row.message_id == null || row.message_kind === "photo")), oid, lease).run();
   }));
 }
 
@@ -212,15 +237,15 @@ export async function deliver(env: Env) {
 }
 
 async function deliverNotifications(env: Env) {
-  if (env.APP_MODE === "demo" || !env.TELEGRAM_BOT_TOKEN) return;
+  if (!env.TELEGRAM_BOT_TOKEN) return;
   const now = Date.now(),
     db = env.DB;
   const rows = (
     await db
       .prepare(
-        "SELECT n.id,n.attempts,o.uid,o.id AS oid,o.num,o.total,o.items,e.status,e.reason FROM notifications n JOIN orders o ON o.id=n.oid JOIN events e ON e.oid=n.oid AND e.version=n.version WHERE n.state='queued' AND n.next<=? AND n.lease<? LIMIT 10",
+        "SELECT n.id,n.attempts,COALESCE(r.telegram_id,o.uid) AS uid,o.id AS oid,o.num,o.total,o.items,e.status,e.reason FROM notifications n JOIN orders o ON o.id=n.oid JOIN events e ON e.oid=n.oid AND e.version=n.version LEFT JOIN telegram_recipients r ON r.uid=o.uid WHERE n.state='queued' AND n.next<=? AND n.lease<? AND ((?='demo' AND o.scope<>'live' AND r.telegram_id IS NOT NULL) OR (?<>'demo' AND o.scope='live')) LIMIT 10",
       )
-      .bind(now, now)
+      .bind(now, now, env.APP_MODE ?? "", env.APP_MODE ?? "")
       .all<{
         id: number;
         uid: string;
@@ -244,7 +269,7 @@ async function deliverNotifications(env: Env) {
     const result = await bot(env, {
       chat_id: n.uid,
       text:
-        "BB SHOP · " +
+        (env.APP_MODE === "demo" ? "BB SHOP · Пробный заказ · " : "BB SHOP · ") +
         numberLabel(n.num) +
         " · " +
         statuses[n.status] +
@@ -254,7 +279,7 @@ async function deliverNotifications(env: Env) {
           .join("\n") +
         "\n" +
         rub(n.total) +
-        " · при получении\nРамус Молл, рядом с DDX\n" +
+        (env.APP_MODE === "demo" ? " · без оплаты и выдачи\nРамус Молл, рядом с DDX\n" : " · при получении\nРамус Молл, рядом с DDX\n") +
         n.reason,
       reply_markup: {
         inline_keyboard: [
