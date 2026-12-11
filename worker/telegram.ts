@@ -176,29 +176,34 @@ app.post("/api/telegram/webhook", async (c) => {
     u.message?.chat.type === "private" &&
     /^\/(start|help)\b/.test(u.message.text || "")
   ) {
-    const result = await bot(c.env, {
-      chat_id: u.message.chat.id,
-      text: demo(c)
-        ? "Добро пожаловать в BB SHOP! Откройте меню или соберите свой коктейль в Mix Lab."
-        : "BB SHOP · Выберите блюда, оформите самовывоз и покажите номер заказа у стойки.",
-      reply_markup: {
-        inline_keyboard: [
-          [
-            {
-              text: "Открыть BB SHOP",
-              web_app: { url: c.env.APP_URL || new URL(c.req.url).origin },
-            },
-          ],
-        ],
-      },
+    const origin = c.env.APP_URL || new URL(c.req.url).origin;
+    const button = (text: string, path: string) => ({
+      text, web_app: { url: new URL(path, origin).href },
     });
-    if (!result.ok) {
+    const markup = {
+      inline_keyboard: [
+        [button("🍓 Выбрать из меню", "/menu")],
+        [button("🥤 Собрать микс", "/mix"), button("🧾 Мои заказы", "/orders")],
+      ],
+    };
+    const welcome = /^\/start\b/.test(u.message.text || "");
+    const text = welcome
+      ? "<b>Что смешаем сегодня?</b> 🥤\n\nБархатная ваниль, шоколад с бананом или что-нибудь ягодное? Выбирай в меню. Если хочется свой вкус — заходи в Mix Lab и собери коктейль с нуля."
+      : "<b>Как заказать в BB SHOP</b>\n\nВыбери напиток или перекус, добавь в корзину и оформи заказ. В разделе «Мои заказы» появятся его номер и статус.";
+    const caption = text + (demo(c) ? "\n\n<i>Сейчас бар в деморежиме — можно попробовать оформить заказ.</i>" : "");
+    const common = { chat_id: u.message.chat.id, reply_markup: markup, parse_mode: "HTML" };
+    try {
+      const result = welcome
+        ? await bot(c.env, { ...common, photo: new URL("/images/bot-welcome.jpg", origin).href, caption }, "sendPhoto")
+        : await bot(c.env, { ...common, text: caption });
+      if (!result.ok) throw Error("bot unavailable");
+    } catch (error) {
       await sql(
         c,
         "DELETE FROM telegram_updates WHERE id=?",
         u.update_id,
       ).run();
-      throw Error("bot unavailable");
+      throw error;
     }
   }
   return c.json({ ok: true });
